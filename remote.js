@@ -1,0 +1,158 @@
+const channel = new BroadcastChannel('tube-curator-sync');
+
+let player = null;
+let playerReady = false;
+let pendingState = null;
+let currentVideoId = null;
+let currentCaptions = null;
+let lastSpeed = 1;
+
+function createRemotePlayer(videoId, startSeconds, autoplay, captionsEnabled) {
+  currentVideoId = videoId;
+  currentCaptions = captionsEnabled;
+  if (player && typeof player.destroy === 'function') {
+    player.destroy();
+    player = null;
+  }
+  playerReady = false;
+  player = new YT.Player('remotePlayer', {
+    videoId,
+    playerVars: {
+      autoplay: autoplay ? 1 : 0,
+      mute: 1,
+      controls: 0,
+      disablekb: 1,
+      fs: 0,
+      iv_load_policy: 3,
+      rel: 0,
+      modestbranding: 1,
+      cc_load_policy: captionsEnabled ? 1 : 0,
+      cc_lang_pref: 'ko',
+      start: Math.floor(startSeconds)
+    },
+    events: {
+      onReady: () => {
+        playerReady = true;
+        if (pendingState) {
+          syncFromState(pendingState);
+        }
+      }
+    }
+  });
+}
+
+window.onYouTubeIframeAPIReady = function () {
+  channel.postMessage({ kind: 'REQUEST_STATE' });
+};
+
+function syncFromState(state) {
+  pendingState = state;
+  const { lesson, currentIndex, currentElapsed, isPlaying, captionsEnabled, blackScreenActive, speedRate } = state;
+  const blackOverlay = document.getElementById('blackOverlay');
+  if (blackOverlay) blackOverlay.hidden = !blackScreenActive;
+  if (!lesson || !Array.isArray(lesson.segments)) return;
+  const seg = lesson.segments[currentIndex];
+  if (!seg) return;
+
+  if (seg.type === 'pause' || seg.type === 'timer' || !seg.videoId) {
+    if (playerReady && player && typeof player.pauseVideo === 'function') {
+      player.pauseVideo();
+    }
+    return;
+  }
+
+  const targetTime = seg.start + Math.max(0, currentElapsed || 0);
+
+  if (!player || currentVideoId !== seg.videoId || currentCaptions !== captionsEnabled) {
+    if (typeof YT !== 'undefined' && YT.Player) {
+      createRemotePlayer(seg.videoId, targetTime, isPlaying, captionsEnabled);
+    }
+    return;
+  }
+
+  if (!playerReady) return;
+
+  if (typeof player.getCurrentTime === 'function') {
+    const remoteTime = player.getCurrentTime();
+    if (Math.abs(remoteTime - targetTime) > 1.5 && typeof player.seekTo === 'function') {
+      player.seekTo(targetTime, true);
+    }
+  }
+
+  if (typeof player.getPlayerState === 'function') {
+    const ytState = player.getPlayerState();
+    if (isPlaying && ytState !== YT.PlayerState.PLAYING && ytState !== YT.PlayerState.BUFFERING) {
+      player.playVideo();
+    } else if (!isPlaying && ytState === YT.PlayerState.PLAYING) {
+      player.pauseVideo();
+    }
+  }
+
+  if (speedRate && speedRate !== lastSpeed && typeof player.setPlaybackRate === 'function') {
+    lastSpeed = speedRate;
+    player.setPlaybackRate(speedRate);
+  }
+}
+
+channel.onmessage = (event) => {
+  const msg = event.data;
+  if (!msg) return;
+  if (msg.kind === 'CLOSE_REMOTE') {
+    window.close();
+    return;
+  }
+  if (msg.kind === 'STATE_UPDATE') {
+    syncFromState(msg);
+  }
+};
+
+const REMOTE_BOUNDS_KEY = 'tube_curator_remote_bounds';
+let boundsRestored = false;
+
+function restoreRemoteBounds() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(REMOTE_BOUNDS_KEY) || 'null');
+    if (saved && saved.width > 100 && saved.height > 100) {
+      window.moveTo(Math.round(saved.left), Math.round(saved.top));
+      window.resizeTo(Math.round(saved.width), Math.round(saved.height));
+      setTimeout(() => {
+        window.moveTo(Math.round(saved.left), Math.round(saved.top));
+        window.resizeTo(Math.round(saved.width), Math.round(saved.height));
+        boundsRestored = true;
+      }, 200);
+      return;
+    }
+  } catch (e) {
+    // Ignore restore errors
+  }
+  boundsRestored = true;
+}
+
+function saveRemoteBounds() {
+  if (!boundsRestored) return;
+  try {
+    const left = typeof window.screenX === 'number' ? window.screenX : window.screenLeft;
+    const top = typeof window.screenY === 'number' ? window.screenY : window.screenTop;
+    const width = window.outerWidth || window.innerWidth;
+    const height = window.outerHeight || window.innerHeight;
+    if (width > 100 && height > 100) {
+      localStorage.setItem(REMOTE_BOUNDS_KEY, JSON.stringify({ left, top, width, height }));
+    }
+  } catch (e) {
+    // Ignore storage errors
+  }
+}
+
+restoreRemoteBounds();
+window.addEventListener('resize', saveRemoteBounds);
+setInterval(() => {
+  saveRemoteBounds();
+  channel.postMessage({ kind: 'REMOTE_HEARTBEAT' });
+}, 800);
+
+window.addEventListener('beforeunload', () => {
+  saveRemoteBounds();
+  channel.postMessage({ kind: 'REMOTE_CLOSED' });
+});
+
+channel.postMessage({ kind: 'REMOTE_OPENED' });

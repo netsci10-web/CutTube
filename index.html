@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>튜브컷컷 — 유튜브 구간 합성 교육용 웹 교재</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%23ff2d55'/%3E%3Ccircle cx='11.5' cy='13' r='2.8' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3Ccircle cx='11.5' cy='23' r='2.8' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3Cpath d='M14 14.8L27.3 22.8M14 21.2L27.3 13.2' stroke='%23fff' stroke-width='2.3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 36 36" width="34" height="34">
+          <rect width="36" height="36" rx="8" fill="#ff2d55"/>
+          <circle cx="11.5" cy="13" r="2.8" fill="none" stroke="#fff" stroke-width="2.2"/>
+          <circle cx="11.5" cy="23" r="2.8" fill="none" stroke="#fff" stroke-width="2.2"/>
+          <path d="M14 14.8L27.3 22.8M14 21.2L27.3 13.2" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <div>
+        <h1>튜브컷컷</h1>
+        <p class="subtitle">여러 유튜버의 핵심 구간을 엮어 만드는 인터랙티브 웹 교재</p>
+      </div>
+    </div>
+
+    <div class="lesson-banner">
+      <div class="lesson-header-line">
+        <span class="pill" id="lessonBadge">일반</span>
+        <h2 id="lessonTitle">새 강의</h2>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="openGeminiBtn" class="btn btn-secondary btn-sm btn-order-icon" title="Gemini AI로 앱 제어하기" aria-label="Gemini AI 제어">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2L9.5 9.5 2 12l7.5 2.5L12 22l2.5-7.5L22 12l-7.5-2.5L12 2zm7 15l-1.2 3.8L14 22l3.8 1.2L19 27l1.2-3.8L24 22l-3.8-1.2L19 17z" transform="scale(0.85) translate(1,1)"/></svg>
+      </button>
+      <button id="toggleNotePanelBtn" class="btn btn-primary btn-sm btn-order-icon" title="학습 노트: 보임 (클릭하여 숨기기)" aria-label="학습 노트 보이기/숨기기">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+      </button>
+      <button id="openRemoteBtn" class="btn btn-secondary btn-sm btn-order-icon" title="세컨 화면 열기 (보조 모니터)" aria-label="세컨 화면 열기">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+          <path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/>
+          <text x="12" y="14" text-anchor="middle" font-size="9" font-weight="800" font-family="sans-serif" fill="currentColor">2</text>
+        </svg>
+      </button>
+      <button id="toggleFullscreenBtn" class="btn btn-secondary btn-sm btn-order-icon" title="전체 화면" aria-label="전체 화면">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="player-column">
+      <div class="now-playing-line now-playing-above">
+        <span class="channel-tag" id="currentChannel">-</span>
+        <strong id="currentSegmentTitle">구간을 선택해 주세요</strong>
+        <span class="time-badge" id="currentTimeRange">0:00 ~ 0:00</span>
+      </div>
+
+      <div class="video-frame-wrap">
+        <div id="ytPlayer"></div>
+      </div>
+
+      <div class="progress-card">
+        <div class="progress-meta">
+          <span>전체 구간 진행률</span>
+          <span id="totalClock">0:00 / 0:00 (0%)</span>
+        </div>
+        <div class="segmented-progress-track" id="segmentedProgressTrack"></div>
+      </div>
+
+      <div class="nav-buttons-bar">
+        <button id="prevSegBtn" class="icon-ctrl-btn" title="이전 구간" aria-label="이전 구간">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        </button>
+        <button id="playPauseBtn" class="icon-ctrl-btn icon-ctrl-primary" title="재생" aria-label="재생">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button id="replaySegBtn" class="icon-ctrl-btn" title="구간 다시보기" aria-label="구간 다시보기">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+        </button>
+        <button id="toggleCaptionsBtn" class="icon-ctrl-btn is-active" title="자막: 켜짐" aria-label="자막 켜기/끄기">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm-8 7H9.5v-.5h-2v3h2V13H11v1c0 .55-.45 1-1 1H7c-.55 0-1-.45-1-1v-4c0-.55.45-1 1-1h3c.55 0 1 .45 1 1v1zm7 0h-1.5v-.5h-2v3h2V13H18v1c0 .55-.45 1-1 1h-3c-.55 0-1-.45-1-1v-4c0-.55.45-1 1-1h3c.55 0 1 .45 1 1v1z"/></svg>
+        </button>
+        <button id="speedBtn" class="icon-ctrl-btn icon-ctrl-pill" title="재생 속도 변경" aria-label="재생 속도 변경">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20.38 8.57l-1.23 1.85a8 8 0 0 1-.22 7.58H5.07A8 8 0 0 1 15.58 6.85l1.85-1.23A10 10 0 0 0 3.35 19a2 2 0 0 0 1.72 1h13.85a2 2 0 0 0 1.74-1 10 10 0 0 0-.27-10.44zm-9.79 6.84a2 2 0 0 0 2.83 0l5.66-8.49-8.49 5.66a2 2 0 0 0 0 2.83z"/></svg>
+          <span id="speedLabel">1x</span>
+        </button>
+        <button id="qualityBtn" class="icon-ctrl-btn icon-ctrl-pill" title="화질 변경" aria-label="화질 변경">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-8 12H9.5v-2h-2v2H6V9h1.5v2.5h2V9H11v6zm2-6h4c.55 0 1 .45 1 1v4c0 .55-.45 1-1 1h-4V9zm1.5 4.5h2v-3h-2v3z"/></svg>
+          <span id="qualityLabel">자동</span>
+        </button>
+        <button id="nextSegBtn" class="icon-ctrl-btn" title="다음 구간" aria-label="다음 구간">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <div class="col-resizer" id="resizerLeft" title="드래그하여 영상/목록 너비 조절"></div>
+
+    <aside class="sidebar-column">
+      <div class="tabs tabs-2">
+        <button class="tab-btn active" data-tab="files">파일 (<span id="fileCount">0</span>)</button>
+        <button class="tab-btn" data-tab="playlist">재생목록 (<span id="segCount">0</span>)</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-files">
+        <div class="panel-toolbar">
+          <div class="file-actions">
+            <button id="newFileBtn" class="btn btn-primary btn-sm btn-order-icon" title="새 파일 만들기" aria-label="새 파일 만들기">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm1 14h-2v2h-2v-2H9v-2h2v-2h2v2h2v2zm-2-7V3.5L18.5 9H13z"/></svg>
+            </button>
+            <button id="newGroupBtn" class="btn btn-secondary btn-sm btn-order-icon" title="새 그룹 추가" aria-label="새 그룹 추가">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-1 8h-3v3h-2v-3h-3v-2h3V9h2v3h3v2z"/></svg>
+            </button>
+            <button id="toggleFileEditModeBtn" class="btn btn-secondary btn-sm btn-order-icon btn-spaced" title="순서 편집" aria-label="순서 편집">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M3 15h18v-2H3v2zm0 4h18v-2H3v2zm0-8h18V9H3v2zm0-6v2h18V5H3z"/></svg>
+            </button>
+          </div>
+          <div class="file-actions">
+            <label class="btn btn-secondary btn-sm btn-order-icon file-btn" title="파일 불러오기 (JSON)" aria-label="파일 불러오기">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/></svg>
+              <input type="file" id="importJsonInput" accept="application/json" hidden />
+            </label>
+            <button id="exportJsonBtn" class="btn btn-secondary btn-sm btn-order-icon" title="현재 파일 내보내기 (JSON)" aria-label="현재 파일 내보내기">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+            </button>
+            <button id="exportAllJsonBtn" class="btn btn-secondary btn-sm btn-order-icon" title="모든 파일 내보내기 (전체 JSON)" aria-label="모든 파일 내보내기">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 3v7H4l4 4 4-4H9V3H7zm8 0v7h-3l4 4 4-4h-3V3h-2zM4 18v2h16v-2H4z"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="fileGroupContainer" class="file-group-container"></div>
+      </div>
+
+      <div class="tab-panel" id="tab-playlist">
+        <div class="playlist-file-summary">
+          <span class="pill" id="playlistFileBadge">-</span>
+          <strong id="playlistFileTitle" class="playlist-file-title">-</strong>
+          <span class="time-badge" id="playlistFileCount">0구간</span>
+        </div>
+        <div class="panel-toolbar">
+          <label class="toggle-wrap" title="구간이 끝나면 다음 유튜버 구간으로 자동 이동합니다">
+            <input type="checkbox" id="autoAdvanceToggle" checked />
+            <span>자동 연속 재생</span>
+          </label>
+          <div class="file-actions">
+            <button id="togglePlaylistEditModeBtn" class="btn btn-secondary btn-sm btn-order-icon" title="순서 편집" aria-label="순서 편집">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M3 15h18v-2H3v2zm0 4h18v-2H3v2zm0-8h18V9H3v2zm0-6v2h18V5H3z"/></svg>
+            </button>
+            <button id="addPauseItemBtn" class="btn btn-secondary btn-sm btn-order-icon" title="일시정지(Pause) 항목 추가" aria-label="일시정지 추가">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </button>
+            <button id="addTimerItemBtn" class="btn btn-secondary btn-sm btn-order-icon" title="타이머(대기 시간) 항목 추가" aria-label="타이머 추가">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a8.994 8.994 0 0 0 7.03-14.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
+            </button>
+            <button id="openAddModalBtn" class="btn btn-primary btn-sm btn-order-icon" title="새 유튜브 구간 추가" aria-label="구간 추가">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            </button>
+          </div>
+        </div>
+        <ul class="segment-list" id="segmentList"></ul>
+      </div>
+    </aside>
+
+    <div class="col-resizer" id="resizerRight" title="드래그하여 목록/노트 너비 조절"></div>
+
+    <aside class="note-column" id="notePanel">
+      <div class="note-panel-header">
+        <span>수업 활용 요약 (학습 노트)</span>
+        <div class="note-header-actions">
+          <button id="editNoteInlineBtn" class="btn-item-edit" title="학습 노트 편집" aria-label="학습 노트 편집">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+          </button>
+          <button id="hideNotePanelBtn" class="btn-icon" title="학습 노트 숨기기" aria-label="학습 노트 숨기기">✕</button>
+        </div>
+      </div>
+      <div class="note-panel-body">
+        <div class="note-card">
+          <div class="note-header">
+            <span class="pill" id="noteChannelBadge">-</span>
+            <h3 id="noteTitle">수업 활용 요약</h3>
+          </div>
+          <div id="noteBody" class="note-body"></div>
+          <div id="noteEditorBox" class="note-editor-box" hidden>
+            <div class="rich-toolbar" id="noteRichToolbar">
+              <button type="button" class="rich-btn" data-cmd="bold" title="굵게" aria-label="굵게"><strong>B</strong></button>
+              <button type="button" class="rich-btn" data-cmd="italic" title="기울임" aria-label="기울임"><em>I</em></button>
+              <button type="button" class="rich-btn" data-cmd="underline" title="밑줄" aria-label="밑줄"><u>U</u></button>
+              <button type="button" class="rich-btn" data-cmd="strikeThrough" title="취소선" aria-label="취소선"><s>S</s></button>
+              <span class="rich-sep"></span>
+              <button type="button" class="rich-btn" data-cmd="formatBlock" data-val="H3" title="제목" aria-label="제목">H</button>
+              <button type="button" class="rich-btn" data-cmd="formatBlock" data-val="P" title="본문 문단" aria-label="본문 문단">P</button>
+              <button type="button" class="rich-btn" data-cmd="insertUnorderedList" title="글머리 기호 목록" aria-label="글머리 기호 목록">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M4 10.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zm0-6c-.83 0-1.5.67-1.5 1.5S3.17 7.5 4 7.5 5.5 6.83 5.5 6 4.83 4.5 4 4.5zm0 12c-.83 0-1.5.68-1.5 1.5s.68 1.5 1.5 1.5 1.5-.68 1.5-1.5-.67-1.5-1.5-1.5zM7 19h14v-2H7v2zm0-6h14v-2H7v2zm0-8v2h14V5H7z"/></svg>
+              </button>
+              <button type="button" class="rich-btn" data-cmd="insertOrderedList" title="번호 매기기 목록" aria-label="번호 매기기 목록">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M2 17h2v.5H3v1h1v.5H2v1h3v-4H2v1zm1-9h1V4H2v1h1v3zm-1 3h1.8L2 13.1v.9h3v-1H3.2L5 10.9V10H2v1zm5-6v2h14V5H7zm0 14h14v-2H7v2zm0-6h14v-2H7v2z"/></svg>
+              </button>
+              <button type="button" class="rich-btn" data-cmd="formatBlock" data-val="BLOCKQUOTE" title="인용구" aria-label="인용구">“</button>
+              <span class="rich-sep"></span>
+              <button type="button" id="toggleEmojiPickerBtn" class="rich-btn" title="아이콘/이모지 삽입" aria-label="아이콘 삽입">📌</button>
+              <button type="button" class="rich-btn" data-cmd="clearFormat" title="서식 초기화" aria-label="서식 초기화">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M3.27 5L2 6.27l6.97 6.97L6.5 19h3l1.57-3.66L16.73 21 18 19.73 3.55 5.27 3.27 5zM6 5v.18L8.82 8h2.4l-.72 1.68 2.1 2.1L14.21 8H20V5H6z"/></svg>
+              </button>
+            </div>
+            <div id="emojiPickerBar" class="emoji-picker-bar" hidden>
+              <button type="button" class="emoji-pick-btn">📌</button>
+              <button type="button" class="emoji-pick-btn">💡</button>
+              <button type="button" class="emoji-pick-btn">⭐</button>
+              <button type="button" class="emoji-pick-btn">✅</button>
+              <button type="button" class="emoji-pick-btn">❌</button>
+              <button type="button" class="emoji-pick-btn">❗</button>
+              <button type="button" class="emoji-pick-btn">❓</button>
+              <button type="button" class="emoji-pick-btn">⚠️</button>
+              <button type="button" class="emoji-pick-btn">🎬</button>
+              <button type="button" class="emoji-pick-btn">📺</button>
+              <button type="button" class="emoji-pick-btn">📝</button>
+              <button type="button" class="emoji-pick-btn">📖</button>
+              <button type="button" class="emoji-pick-btn">🧠</button>
+              <button type="button" class="emoji-pick-btn">🔍</button>
+              <button type="button" class="emoji-pick-btn">💬</button>
+              <button type="button" class="emoji-pick-btn">👉</button>
+              <button type="button" class="emoji-pick-btn">🎯</button>
+              <button type="button" class="emoji-pick-btn">🔥</button>
+              <button type="button" class="emoji-pick-btn">⏱️</button>
+              <button type="button" class="emoji-pick-btn">🎓</button>
+              <button type="button" class="emoji-pick-btn">👏</button>
+              <button type="button" class="emoji-pick-btn">🚀</button>
+              <button type="button" class="emoji-pick-btn">🌌</button>
+              <button type="button" class="emoji-pick-btn">🪐</button>
+              <button type="button" class="emoji-pick-btn">🌍</button>
+              <button type="button" class="emoji-pick-btn">☀️</button>
+              <button type="button" class="emoji-pick-btn">🌙</button>
+              <button type="button" class="emoji-pick-btn">☄️</button>
+            </div>
+            <div id="noteRichEditor" class="note-rich-editor" contenteditable="true" data-placeholder="이 구간을 수업에서 어떻게 활용할지 요약이나 발문 포인트를 작성해 주세요."></div>
+            <div class="note-editor-actions">
+              <button type="button" id="cancelNoteInlineBtn" class="btn btn-ghost btn-sm btn-order-icon" title="취소" aria-label="취소">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+              </button>
+              <button type="button" id="saveNoteInlineBtn" class="btn btn-primary btn-sm btn-order-icon" title="저장" aria-label="저장">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <dialog id="addSegmentDialog" class="modal">
+    <form id="addSegmentForm" method="dialog" class="modal-form">
+      <div class="modal-header">
+        <h3 id="segmentModalTitle">새 유튜브 학습 구간 추가</h3>
+        <button type="button" id="closeModalBtn" class="btn-icon" aria-label="닫기">✕</button>
+      </div>
+
+      <label>
+        유튜브 URL 또는 영상 ID
+        <div class="url-find-row">
+          <input type="text" id="inputUrl" placeholder="예: https://www.youtube.com/watch?v=wc8IGVn_bBI" required />
+          <button type="button" id="findVideoBtn" class="btn btn-primary btn-sm">영상 찾기</button>
+        </div>
+      </label>
+
+      <div id="previewPlayerBox" class="preview-player-box" hidden>
+        <div class="preview-video-wrap">
+          <div id="previewYtPlayer"></div>
+        </div>
+        <div class="preview-range-wrap">
+          <div class="preview-range-meta">
+            <span>시작: <strong id="previewStartLabel">0:00</strong></span>
+            <span>현재: <strong id="previewClock">0:00</strong> / <span id="previewDurationLabel">0:00</span></span>
+            <span>종료: <strong id="previewEndLabel">1:00</strong></span>
+          </div>
+          <div class="preview-range-track" id="previewRangeTrack">
+            <div class="preview-range-selection" id="previewRangeSelection"></div>
+            <div class="preview-playhead" id="previewPlayhead"></div>
+            <button type="button" id="previewStartHandle" class="preview-handle preview-handle-start" title="좌우로 드래그해 시작 시간 설정" aria-label="시작 시간 조절">▶</button>
+            <button type="button" id="previewEndHandle" class="preview-handle preview-handle-end" title="좌우로 드래그해 종료 시간 설정" aria-label="종료 시간 조절">◀</button>
+          </div>
+        </div>
+        <div class="preview-controls">
+          <div class="preview-arrows">
+            <button type="button" id="previewBack10Btn" class="btn btn-secondary btn-sm" title="10초 뒤로">◀ 10초</button>
+            <button type="button" id="previewBack1Btn" class="btn btn-secondary btn-sm" title="1초 뒤로">◀ 1초</button>
+            <button type="button" id="previewFwd1Btn" class="btn btn-secondary btn-sm" title="1초 앞으로">1초 ▶</button>
+            <button type="button" id="previewFwd10Btn" class="btn btn-secondary btn-sm" title="10초 앞으로">10초 ▶</button>
+          </div>
+          <div class="preview-set-times">
+            <button type="button" id="setStartFromPreviewBtn" class="btn btn-secondary btn-sm btn-order-icon" title="현재 재생 시간을 시작 시간으로 설정" aria-label="현재 재생 시간을 시작 시간으로 설정">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M4 5h2v14H4V5zm4 7l9-6v12l-9-6z"/></svg>
+            </button>
+            <button type="button" id="setEndFromPreviewBtn" class="btn btn-secondary btn-sm btn-order-icon" title="현재 재생 시간을 종료 시간으로 설정" aria-label="현재 재생 시간을 종료 시간으로 설정">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18 5h2v14h-2V5zM7 6l9 6-9 6V6z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label>
+          시작 시간 (분:초 또는 초)
+          <div class="time-input-row">
+            <input type="text" id="inputStart" placeholder="예: 1:48" required />
+            <button type="button" id="inputSetStartBtn" class="btn btn-secondary btn-sm btn-order-icon" title="미리보기 현재 시간 → 시작 시간" aria-label="미리보기 현재 시간을 시작 시간으로 설정">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+            </button>
+          </div>
+        </label>
+        <label>
+          종료 시간 (분:초 또는 초)
+          <div class="time-input-row">
+            <input type="text" id="inputEnd" placeholder="예: 2:30" required />
+            <button type="button" id="inputSetEndBtn" class="btn btn-secondary btn-sm btn-order-icon" title="미리보기 현재 시간 → 종료 시간" aria-label="미리보기 현재 시간을 종료 시간으로 설정">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+            </button>
+          </div>
+        </label>
+      </div>
+
+      <label>
+        구간 제목
+        <input type="text" id="inputTitle" placeholder="예: 용골자리 성운 복합체 해설" required />
+      </label>
+
+      <label>
+        유튜버 / 채널명
+        <input type="text" id="inputChannel" placeholder="예: 안될과학 Unrealscience" required />
+      </label>
+
+      <label class="toggle-wrap">
+        <input type="checkbox" id="inputUseCaptions" />
+        <span>자막 사용</span>
+      </label>
+
+      <div class="modal-actions">
+        <button type="button" id="cancelModalBtn" class="btn btn-ghost">취소</button>
+        <button type="submit" class="btn btn-primary">재생목록에 추가</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="editFileDialog" class="modal">
+    <form id="editFileForm" method="dialog" class="modal-form">
+      <div class="modal-header">
+        <h3 id="editFileDialogTitle">파일 정보 편집</h3>
+        <button type="button" id="closeEditFileBtn" class="btn-icon" aria-label="닫기">✕</button>
+      </div>
+      <label>
+        파일(강의) 제목
+        <input type="text" id="inputFileTitle" placeholder="예: 태양계의 구성 요소" required />
+      </label>
+      <label>
+        분류 배지
+        <input type="text" id="inputFileBadge" placeholder="예: 천문학 · 태양계" required />
+      </label>
+      <label>
+        소속 그룹
+        <select id="inputFileGroup"></select>
+      </label>
+      <div class="modal-actions">
+        <button type="button" id="cancelEditFileBtn" class="btn btn-ghost">취소</button>
+        <button type="submit" class="btn btn-primary">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="geminiDialog" class="modal">
+    <div class="modal-form">
+      <div class="modal-header">
+        <h3>✨ Gemini AI 원격 제어</h3>
+        <button type="button" id="closeGeminiBtn" class="btn-icon" aria-label="닫기">✕</button>
+      </div>
+
+      <label>
+        Gemini API Key (브라우저 로컬에만 저장)
+        <div class="url-find-row">
+          <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy... 형태의 Gemini API 키 입력" />
+          <button type="button" id="saveGeminiKeyBtn" class="btn btn-secondary btn-sm btn-order-icon" title="API 키 저장" aria-label="API 키 저장">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+          </button>
+        </div>
+      </label>
+
+      <div id="geminiLog" class="gemini-log">
+        <div class="gemini-msg gemini-msg-ai">예: "2번 구간 틀어줘", "자막 끄고 1.25배속 해줘", "현재 재생목록으로 수업 활용 노트 써줘"</div>
+      </div>
+
+      <form id="geminiCommandForm" class="url-find-row">
+        <input type="text" id="geminiCommandInput" placeholder="Gemini에게 내릴 명령을 입력하세요..." required />
+        <button type="button" id="geminiVoiceBtn" class="btn btn-secondary btn-sm btn-order-icon" title="음성으로 명령하기" aria-label="음성으로 명령하기">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>
+        </button>
+        <button type="submit" id="geminiSendBtn" class="btn btn-primary btn-sm btn-order-icon" title="Gemini 실행" aria-label="Gemini 실행">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+      </form>
+    </div>
+  </dialog>
+
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script src="app.js"></script>
+</body>
+</html>
