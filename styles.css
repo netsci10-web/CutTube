@@ -917,7 +917,7 @@ body.app-fullscreen-fallback .layout {
 .segment-item.is-pause,
 .segment-item.is-timer,
 .segment-item.is-transition {
-  width: 80%;
+  width: 50%;
   margin: 0 auto;
   padding: 7px 10px;
 }
