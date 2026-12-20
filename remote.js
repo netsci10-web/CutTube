@@ -298,6 +298,7 @@ function syncFromState(state) {
     }
     const imgEl = document.getElementById('imageOverlayImg');
     if (imgEl && imgEl.src !== seg.imageSrc) imgEl.src = seg.imageSrc;
+    if (imgEl) imgEl.style.objectFit = seg.imageFit || 'contain';
     imgOverlay.hidden = false;
     if (playerReady && player && typeof player.pauseVideo === 'function') {
       player.pauseVideo();

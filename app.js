@@ -1,4 +1,4 @@
-const APP_VERSION = '1.11.5';
+const APP_VERSION = '1.12.0';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -1033,6 +1033,7 @@ function updateImageOverlay(seg) {
   if (!overlay || !img) return;
   if (seg && seg.type === 'image' && seg.imageSrc) {
     if (img.src !== seg.imageSrc) img.src = seg.imageSrc;
+    img.style.objectFit = seg.imageFit || 'contain';
     overlay.hidden = false;
   } else {
     overlay.hidden = true;
@@ -3571,6 +3572,8 @@ function openImageModal(segIdx = null) {
   const urlInput = document.getElementById('inputImageUrl');
   const fileInput = document.getElementById('inputImageFile');
   const durInput = document.getElementById('inputImageDuration');
+  const fitInput = document.getElementById('inputImageFit');
+  const previewImg = document.getElementById('inputImagePreview');
   if (fileInput) fileInput.value = '';
 
   if (segIdx !== null && lesson.segments[segIdx] && lesson.segments[segIdx].type === 'image') {
@@ -3585,6 +3588,9 @@ function openImageModal(segIdx = null) {
       urlInput.value = seg.imageSrc || '';
     }
     durInput.value = String(getItemDuration(seg));
+    const fit = seg.imageFit || 'contain';
+    if (fitInput) fitInput.value = fit;
+    if (previewImg) previewImg.style.objectFit = fit;
     updateImageModalPreview(seg.imageSrc || '');
   } else {
     titleEl.textContent = '그림 추가';
@@ -3592,6 +3598,8 @@ function openImageModal(segIdx = null) {
     titleInput.value = '그림 자료';
     urlInput.value = '';
     durInput.value = '5';
+    if (fitInput) fitInput.value = 'contain';
+    if (previewImg) previewImg.style.objectFit = 'contain';
     updateImageModalPreview('');
   }
   imageDialog?.showModal();
@@ -3620,6 +3628,10 @@ document.getElementById('inputImageUrl')?.addEventListener('input', (e) => {
     updateImageModalPreview(pendingImageDataUrl);
   }
 });
+document.getElementById('inputImageFit')?.addEventListener('change', (e) => {
+  const previewImg = document.getElementById('inputImagePreview');
+  if (previewImg) previewImg.style.objectFit = e.target.value || 'contain';
+});
 document.getElementById('imageForm')?.addEventListener('submit', (e) => {
   e.preventDefault();
   const title = document.getElementById('inputImageTitle').value.trim() || '그림 자료';
@@ -3630,13 +3642,15 @@ document.getElementById('imageForm')?.addEventListener('submit', (e) => {
     return;
   }
   const duration = Math.max(0, Math.round(Number(document.getElementById('inputImageDuration').value) || 0));
+  const imageFit = document.getElementById('inputImageFit')?.value || 'contain';
   if (editingImageIndex !== null && lesson.segments[editingImageIndex]) {
     lesson.segments[editingImageIndex] = {
       ...lesson.segments[editingImageIndex],
       type: 'image',
       title,
       imageSrc,
-      duration
+      duration,
+      imageFit
     };
   } else {
     insertSegmentAfterSelection({
@@ -3644,7 +3658,8 @@ document.getElementById('imageForm')?.addEventListener('submit', (e) => {
       type: 'image',
       title,
       imageSrc,
-      duration
+      duration,
+      imageFit
     });
   }
   saveLesson();
