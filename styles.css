@@ -216,6 +216,44 @@ body.app-fullscreen-fallback .layout {
   padding: 10px 16px;
 }
 
+.yt-login-info {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.yt-login-desc {
+  margin: 0 0 10px;
+  color: var(--muted);
+}
+
+.yt-login-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.yt-login-steps code {
+  background: rgba(148, 163, 184, 0.16);
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 0.85em;
+}
+
+.yt-login-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
 @media (max-width: 1120px) {
   .layout,
   .layout.note-hidden {

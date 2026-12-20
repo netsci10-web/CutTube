@@ -2404,4 +2404,38 @@ function initColumnResizer() {
 }
 
 initColumnResizer();
+
+const ytLoginDialog = document.getElementById('ytLoginDialog');
+document.getElementById('openYtLoginBtn')?.addEventListener('click', () => {
+  ytLoginDialog?.showModal();
+});
+document.getElementById('closeYtLoginBtn')?.addEventListener('click', () => {
+  ytLoginDialog?.close();
+});
+document.getElementById('ytPopupLoginBtn')?.addEventListener('click', () => {
+  const w = 520;
+  const h = 700;
+  const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - w) / 2));
+  const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - h) / 2));
+  window.open(
+    'https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F',
+    'ytLoginPopup',
+    `width=${w},height=${h},left=${left},top=${top},noopener=no`
+  );
+});
+document.getElementById('ytReloadPlayerBtn')?.addEventListener('click', () => {
+  const seg = lesson.segments[currentIndex];
+  if (seg && seg.type !== 'pause' && seg.type !== 'timer') {
+    const curTime = playerReady && player && typeof player.getCurrentTime === 'function'
+      ? player.getCurrentTime()
+      : (seg.start || 0);
+    const wasPlaying = playerReady && player && typeof player.getPlayerState === 'function'
+      && player.getPlayerState() === YT.PlayerState.PLAYING;
+    createPlayer(curTime, wasPlaying);
+  }
+  syncChannel.postMessage({ kind: 'RELOAD_REMOTE' });
+  broadcastState();
+  ytLoginDialog?.close();
+});
+
 renderUI();

@@ -121,6 +121,10 @@ channel.onmessage = (event) => {
     window.close();
     return;
   }
+  if (msg.kind === 'RELOAD_REMOTE') {
+    window.location.reload();
+    return;
+  }
   if (msg.kind === 'STATE_UPDATE') {
     syncFromState(msg);
   }
