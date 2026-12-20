@@ -1,4 +1,14 @@
-const APP_VERSION = '1.9.5';
+const APP_VERSION = '1.9.6';
+
+function insertSegmentAfterSelection(newItem) {
+  if (Number.isInteger(currentIndex) && currentIndex >= 0 && currentIndex < lesson.segments.length) {
+    const insertAt = currentIndex + 1;
+    lesson.segments.splice(insertAt, 0, newItem);
+    return insertAt;
+  }
+  lesson.segments.push(newItem);
+  return lesson.segments.length - 1;
+}
 let editingTimerIndex = null;
 
 let confirmResolver = null;
@@ -2099,7 +2109,7 @@ document.getElementById('togglePlaylistEditModeBtn').addEventListener('click', (
 document.getElementById('addPauseItemBtn').addEventListener('click', () => {
   const title = prompt('일시정지 구간 제목을 입력하세요:', '수업 일시정지');
   if (title === null) return;
-  lesson.segments.push({
+  insertSegmentAfterSelection({
     id: `pause-${Date.now()}`,
     type: 'pause',
     title: title.trim() || '일시정지'
@@ -2167,7 +2177,7 @@ document.getElementById('timerForm')?.addEventListener('submit', (e) => {
       duration
     };
   } else {
-    lesson.segments.push({
+    insertSegmentAfterSelection({
       id: `timer-${Date.now()}`,
       type: 'timer',
       title,
@@ -2309,7 +2319,7 @@ document.getElementById('addSegmentForm').addEventListener('submit', (e) => {
     };
     targetIdx = editingSegmentIndex;
   } else {
-    lesson.segments.push({
+    targetIdx = insertSegmentAfterSelection({
       id: `seg-${Date.now()}`,
       videoId,
       start,
@@ -2320,7 +2330,6 @@ document.getElementById('addSegmentForm').addEventListener('submit', (e) => {
       thumbTime,
       thumbDuration
     });
-    targetIdx = lesson.segments.length - 1;
   }
 
   saveLesson();
@@ -2720,7 +2729,7 @@ function executeGeminiTool(name, args = {}) {
       return `"${args.title_keyword}"에 해당하는 파일을 찾지 못했습니다.`;
     }
     case 'add_pause_item':
-      lesson.segments.push({
+      insertSegmentAfterSelection({
         id: `pause-${Date.now()}`,
         type: 'pause',
         title: args.title || '수업 일시정지'
@@ -2732,7 +2741,7 @@ function executeGeminiTool(name, args = {}) {
     case 'add_timer_item': {
       const dur = Math.max(1, Math.round(Number(args.seconds) || 5));
       const title = args.title || `대기 타이머 (${formatTime(dur)})`;
-      lesson.segments.push({ id: `timer-${Date.now()}`, type: 'timer', duration: dur, title });
+      insertSegmentAfterSelection({ id: `timer-${Date.now()}`, type: 'timer', duration: dur, title });
       saveLesson();
       renderUI();
       broadcastState();
@@ -3197,7 +3206,7 @@ document.getElementById('transitionForm')?.addEventListener('submit', (e) => {
       title
     };
   } else {
-    lesson.segments.push({
+    insertSegmentAfterSelection({
       id: `seg-${Date.now()}`,
       type: 'transition',
       effect,
@@ -3304,7 +3313,7 @@ document.getElementById('imageForm')?.addEventListener('submit', (e) => {
       duration
     };
   } else {
-    lesson.segments.push({
+    insertSegmentAfterSelection({
       id: `seg-${Date.now()}`,
       type: 'image',
       title,
