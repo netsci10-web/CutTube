@@ -21,7 +21,7 @@
       <div>
         <div class="brand-title-row">
           <h1>튜브컷컷</h1>
-          <span class="version-badge" id="appVersionBadge">v1.2.3</span>
+          <span class="version-badge" id="appVersionBadge">v1.3.0</span>
         </div>
         <p class="subtitle">여러 유튜버의 핵심 구간을 엮어 만드는 인터랙티브 웹 교재</p>
       </div>
@@ -341,6 +341,23 @@
         </label>
       </div>
 
+      <div class="thumb-setting-row">
+        <label class="thumb-time-label">
+          썸네일 시간 (비우면 영상 기본 썸네일)
+          <div class="time-input-row">
+            <input type="text" id="inputThumbTime" placeholder="예: 2:15 (비움 = 기본 썸네일)" />
+            <button type="button" id="inputSetThumbBtn" class="btn btn-secondary btn-sm btn-order-icon" title="미리보기 현재 시간을 썸네일로 설정" aria-label="미리보기 현재 시간을 썸네일로 설정">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+            </button>
+            <button type="button" id="clearThumbBtn" class="btn btn-secondary btn-sm btn-order-icon" title="썸네일 시간 비우기 (기본 썸네일 사용)" aria-label="썸네일 시간 비우기">✕</button>
+          </div>
+        </label>
+        <div class="input-thumb-preview-wrap" title="썸네일 미리보기">
+          <img id="inputThumbPreview" class="input-thumb-preview" alt="썸네일 미리보기" hidden />
+          <span id="inputThumbPreviewHint" class="input-thumb-hint">기본 썸네일</span>
+        </div>
+      </div>
+
       <label>
         구간 제목
         <input type="text" id="inputTitle" placeholder="예: 용골자리 성운 복합체 해설" required />
@@ -369,6 +386,10 @@
       <button type="button" id="ctxSetEndBtn" class="playhead-ctx-item">
         <span class="handle-icon-dot is-end">◀</span>
         <span>종료 시간으로 설정</span>
+      </button>
+      <button type="button" id="ctxSetThumbBtn" class="playhead-ctx-item">
+        <span class="handle-icon-dot is-thumb">🖼</span>
+        <span>썸네일로 설정</span>
       </button>
     </div>
   </dialog>
@@ -464,7 +485,7 @@
       <div class="settings-card">
         <div class="settings-row">
           <span>현재 앱 버전</span>
-          <strong id="settingsCurrentVersion">v1.2.3</strong>
+          <strong id="settingsCurrentVersion">v1.3.0</strong>
         </div>
         <div class="settings-row">
           <span>파일 호환 스키마</span>

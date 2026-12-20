@@ -1,4 +1,4 @@
-const APP_VERSION = '1.2.3';
+const APP_VERSION = '1.3.0';
 const PLAYLIST_VIEW_KEY = 'tube_curator_playlist_view';
 let playlistViewMode = localStorage.getItem(PLAYLIST_VIEW_KEY) === 'list' ? 'list' : 'thumb';
 const VIEW_THUMB_ICON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M4 11h5V5H4v6zm0 7h5v-6H4v6zm6 0h5v-6h-5v6zm6 0h5v-6h-5v6zm-6-7h5V5h-5v6zm6-6v6h5V5h-5z"/></svg>';
@@ -56,6 +56,15 @@ function normalizeSegmentItem(rawSeg, idx = 0) {
     : typeof s.captions === 'boolean'
       ? s.captions
       : false;
+  const rawThumbTime = s.thumbTime;
+  const parsedThumb = rawThumbTime !== null && rawThumbTime !== undefined && rawThumbTime !== ''
+    ? Number(rawThumbTime)
+    : null;
+  const thumbTime = parsedThumb !== null && Number.isFinite(parsedThumb) && parsedThumb >= 0
+    ? parsedThumb
+    : null;
+  const rawThumbDur = Number(s.thumbDuration);
+  const thumbDuration = Number.isFinite(rawThumbDur) && rawThumbDur > 0 ? rawThumbDur : null;
   return {
     id: s.id || `seg-${Date.now()}-${idx}`,
     type: 'video',
@@ -65,7 +74,9 @@ function normalizeSegmentItem(rawSeg, idx = 0) {
     start,
     end,
     useCaptions,
-    loop: Boolean(s.loop)
+    loop: Boolean(s.loop),
+    thumbTime,
+    thumbDuration
   };
 }
 
@@ -1061,6 +1072,51 @@ function reorderSegment(fromIdx, toIdx) {
   broadcastState();
 }
 
+function getSegmentThumbnailUrl(videoId, thumbTime = null, thumbDuration = null) {
+  if (!videoId) return '';
+  const id = encodeURIComponent(videoId);
+  if (thumbTime === null || thumbTime === undefined || thumbTime === '' || Number.isNaN(Number(thumbTime))) {
+    return `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+  }
+  const t = Math.max(0, Number(thumbTime));
+  let frameIdx = 1;
+  if (thumbDuration && thumbDuration > 0) {
+    const ratio = t / thumbDuration;
+    frameIdx = ratio < 0.33 ? 1 : ratio < 0.66 ? 2 : 3;
+  } else {
+    frameIdx = (Math.floor(t / 30) % 3) + 1;
+  }
+  return `https://i.ytimg.com/vi/${id}/${frameIdx}.jpg`;
+}
+
+function updateInputThumbPreview() {
+  const img = document.getElementById('inputThumbPreview');
+  const hint = document.getElementById('inputThumbPreviewHint');
+  if (!img || !hint) return;
+  const videoId = extractVideoId(document.getElementById('inputUrl').value);
+  if (!videoId) {
+    img.hidden = true;
+    img.removeAttribute('src');
+    hint.hidden = false;
+    hint.textContent = '영상 없음';
+    return;
+  }
+  const rawThumb = document.getElementById('inputThumbTime').value.trim();
+  const parsed = rawThumb ? parseTimeInput(rawThumb) : null;
+  const url = getSegmentThumbnailUrl(videoId, parsed, previewDuration || null);
+  img.src = url;
+  img.hidden = false;
+  hint.hidden = true;
+}
+
+function setThumbFromPreview() {
+  const input = document.getElementById('inputThumbTime');
+  if (!input) return;
+  const t = getPreviewCurrentTime();
+  input.value = formatTime(Math.max(0, Math.round(t)));
+  updateInputThumbPreview();
+}
+
 function renderSegmentListOnly() {
   const listEl = document.getElementById('segmentList');
   if (!listEl) return;
@@ -1106,10 +1162,11 @@ function renderSegmentListOnly() {
         <span class="flow-arrow" aria-hidden="true">→</span>
       `;
     } else {
-      const thumbUrl = item.videoId ? `https://i.ytimg.com/vi/${encodeURIComponent(item.videoId)}/mqdefault.jpg` : '';
+      const thumbUrl = getSegmentThumbnailUrl(item.videoId, item.thumbTime, item.thumbDuration);
+      const hasCustomThumb = item.thumbTime !== null && item.thumbTime !== undefined && item.thumbTime !== '' && !Number.isNaN(Number(item.thumbTime));
       li.innerHTML = `
         <span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span>
-        ${thumbUrl ? `<img class="segment-thumb" src="${thumbUrl}" alt="" loading="lazy" />` : ''}
+        ${thumbUrl ? `<div class="segment-thumb-wrap"><img class="segment-thumb" src="${thumbUrl}" alt="" loading="lazy" />${hasCustomThumb ? `<span class="segment-thumb-badge">${formatTime(Number(item.thumbTime))}</span>` : ''}</div>` : ''}
         <div class="segment-info">
           <div class="segment-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
           <div class="segment-meta">
@@ -1749,12 +1806,19 @@ function openSegmentModal(segIdx = null) {
     document.getElementById('inputTitle').value = seg.title;
     document.getElementById('inputChannel').value = seg.channel;
     document.getElementById('inputUseCaptions').checked = seg.useCaptions !== false;
+    document.getElementById('inputThumbTime').value =
+      seg.thumbTime !== null && seg.thumbTime !== undefined && seg.thumbTime !== ''
+        ? formatTime(Number(seg.thumbTime))
+        : '';
+    updateInputThumbPreview();
     loadPreviewPlayer(seg.videoId, seg.start);
   } else {
     titleEl.textContent = '새 유튜브 학습 구간 추가';
     submitBtn.textContent = '재생목록에 추가';
     form.reset();
     document.getElementById('inputUseCaptions').checked = false;
+    document.getElementById('inputThumbTime').value = '';
+    updateInputThumbPreview();
   }
   dialog.showModal();
 }
@@ -1833,6 +1897,18 @@ document.getElementById('ctxSetEndBtn')?.addEventListener('click', () => {
   setBoundaryFromPreview(false);
   hidePlayheadContextMenu();
 });
+document.getElementById('ctxSetThumbBtn')?.addEventListener('click', () => {
+  setThumbFromPreview();
+  hidePlayheadContextMenu();
+});
+document.getElementById('inputSetThumbBtn')?.addEventListener('click', setThumbFromPreview);
+document.getElementById('clearThumbBtn')?.addEventListener('click', () => {
+  const input = document.getElementById('inputThumbTime');
+  if (input) input.value = '';
+  updateInputThumbPreview();
+});
+document.getElementById('inputThumbTime')?.addEventListener('input', updateInputThumbPreview);
+document.getElementById('inputUrl')?.addEventListener('input', updateInputThumbPreview);
 document.addEventListener('click', (e) => {
   if (playheadContextMenu && !playheadContextMenu.hidden && !playheadContextMenu.contains(e.target)) {
     hidePlayheadContextMenu();
@@ -1859,6 +1935,9 @@ document.getElementById('addSegmentForm').addEventListener('submit', (e) => {
   const title = document.getElementById('inputTitle').value.trim();
   const channel = document.getElementById('inputChannel').value.trim();
   const useCaptions = document.getElementById('inputUseCaptions').checked;
+  const rawThumbStr = document.getElementById('inputThumbTime').value.trim();
+  const thumbTime = rawThumbStr ? parseTimeInput(rawThumbStr) : null;
+  const thumbDuration = thumbTime !== null && previewDuration > 0 ? previewDuration : null;
 
   if (!videoId) {
     alert('올바른 유튜브 URL 또는 11자리 영상 ID를 입력해 주세요.');
@@ -1879,7 +1958,9 @@ document.getElementById('addSegmentForm').addEventListener('submit', (e) => {
       end,
       channel,
       title,
-      useCaptions
+      useCaptions,
+      thumbTime,
+      thumbDuration
     };
     targetIdx = editingSegmentIndex;
   } else {
@@ -1890,7 +1971,9 @@ document.getElementById('addSegmentForm').addEventListener('submit', (e) => {
       end,
       channel,
       title,
-      useCaptions
+      useCaptions,
+      thumbTime,
+      thumbDuration
     });
     targetIdx = lesson.segments.length - 1;
   }
