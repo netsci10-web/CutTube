@@ -5,6 +5,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import urllib.parse
 import urllib.request
@@ -94,32 +95,44 @@ def extract_youtube_frame(video_id: str, seconds: float) -> dict:
             "error": "로컬 PC에 ffmpeg가 없어 자동 추출이 불가합니다. Win+Shift+S 캡처 후 Ctrl+V 또는 이미지 업로드를 사용해 주세요.",
         }
     yt_cmd = [yt_dlp_exe] if yt_dlp_exe else [sys.executable, "-m", "yt_dlp"]
+    if shutil.which("node"):
+        yt_cmd += ["--js-runtimes", "node"]
     watch_url = f"https://www.youtube.com/watch?v={video_id}"
+    tmp_dir = tempfile.mkdtemp(prefix="tubecutcut_thumb_")
     try:
-        url_proc = subprocess.run(
-            yt_cmd + ["-f", "best[height<=480]/best[ext=mp4]/best", "-g", watch_url],
+        out_tmpl = os.path.join(tmp_dir, "clip.%(ext)s")
+        dl_proc = subprocess.run(
+            yt_cmd
+            + [
+                "--no-playlist",
+                "--ffmpeg-location", ffmpeg_exe,
+                "-f", "bestvideo[height<=480]/best[height<=480]/best",
+                "--download-sections", f"*{sec:.2f}-{sec + 1.0:.2f}",
+                "-o", out_tmpl,
+                watch_url,
+            ],
             capture_output=True,
             text=True,
-            timeout=25,
+            timeout=35,
         )
-        if url_proc.returncode != 0 or not url_proc.stdout.strip():
-            return {"ok": False, "error": "영상 스트림 주소를 가져오지 못했습니다. (yt-dlp 오류)"}
-        stream_url = url_proc.stdout.strip().splitlines()[0]
+        clips = [os.path.join(tmp_dir, f) for f in os.listdir(tmp_dir) if f.startswith("clip.")]
+        if dl_proc.returncode != 0 or not clips:
+            return {"ok": False, "error": "해당 시간 구간을 내려받지 못했습니다. (yt-dlp 오류)"}
         ff_proc = subprocess.run(
             [
                 ffmpeg_exe,
                 "-hide_banner",
                 "-loglevel", "error",
-                "-ss", f"{sec:.2f}",
-                "-i", stream_url,
+                "-i", clips[0],
                 "-frames:v", "1",
                 "-vf", "scale=480:-2",
                 "-q:v", "4",
-                "-f", "image2",
+                "-f", "image2pipe",
+                "-vcodec", "mjpeg",
                 "pipe:1",
             ],
             capture_output=True,
-            timeout=25,
+            timeout=20,
         )
         if ff_proc.returncode != 0 or not ff_proc.stdout:
             return {"ok": False, "error": "프레임 추출에 실패했습니다."}
@@ -127,6 +140,8 @@ def extract_youtube_frame(video_id: str, seconds: float) -> dict:
         return {"ok": True, "dataUrl": f"data:image/jpeg;base64,{b64}"}
     except Exception as exc:
         return {"ok": False, "error": f"프레임 추출 실패: {exc}"}
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
 def fetch_youtube_metadata(video_id: str) -> dict:
