@@ -1,4 +1,4 @@
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 const PLAYLIST_VIEW_KEY = 'tube_curator_playlist_view';
 let playlistViewMode = localStorage.getItem(PLAYLIST_VIEW_KEY) === 'list' ? 'list' : 'thumb';
 const VIEW_THUMB_ICON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M4 11h5V5H4v6zm0 7h5v-6H4v6zm6 0h5v-6h-5v6zm6 0h5v-6h-5v6zm-6-7h5V5h-5v6zm6-6v6h5V5h-5z"/></svg>';
@@ -1650,6 +1650,7 @@ function loadPreviewPlayer(videoId, startSec = 0) {
     events: {
       onReady: () => {
         previewPlayerReady = true;
+        updatePreviewPlayPauseUI(false);
         if (typeof previewPlayer.getDuration === 'function') {
           const d = previewPlayer.getDuration();
           if (d > 0) previewDuration = d;
@@ -1666,6 +1667,9 @@ function loadPreviewPlayer(videoId, startSec = 0) {
           if (clock) clock.textContent = formatTime(t);
           updatePreviewRangeUI(t);
         }, 250);
+      },
+      onStateChange: (event) => {
+        updatePreviewPlayPauseUI(event.data === YT.PlayerState.PLAYING);
       }
     }
   });
@@ -1868,6 +1872,27 @@ function setBoundaryFromPreview(isStart) {
   document.getElementById(isStart ? 'inputStart' : 'inputEnd').value = formatTime(t);
   updatePreviewRangeUI(t);
 }
+
+function updatePreviewPlayPauseUI(isPlaying) {
+  const btn = document.getElementById('previewPlayPauseBtn');
+  if (!btn) return;
+  btn.innerHTML = isPlaying
+    ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+  btn.title = isPlaying ? '일시정지' : '재생';
+  btn.setAttribute('aria-label', isPlaying ? '미리보기 일시정지' : '미리보기 재생');
+}
+
+document.getElementById('previewPlayPauseBtn')?.addEventListener('click', () => {
+  if (!previewPlayerReady || !previewPlayer || typeof previewPlayer.getPlayerState !== 'function') return;
+  if (previewPlayer.getPlayerState() === YT.PlayerState.PLAYING) {
+    previewPlayer.pauseVideo();
+    updatePreviewPlayPauseUI(false);
+  } else {
+    previewPlayer.playVideo();
+    updatePreviewPlayPauseUI(true);
+  }
+});
 
 document.getElementById('setStartFromPreviewBtn').addEventListener('click', () => setBoundaryFromPreview(true));
 document.getElementById('setEndFromPreviewBtn').addEventListener('click', () => setBoundaryFromPreview(false));
