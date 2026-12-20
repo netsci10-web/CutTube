@@ -12,6 +12,21 @@ let pendingState = null;
 let currentVideoId = null;
 let currentCaptions = null;
 let lastSpeed = 1;
+let cachedLesson = null;
+let lastSeekAt = 0;
+
+function preloadRemoteNextVideo(activeLesson, fromIdx) {
+  if (!activeLesson || !Array.isArray(activeLesson.segments)) return;
+  for (let i = fromIdx + 1; i < activeLesson.segments.length; i += 1) {
+    const s = activeLesson.segments[i];
+    if (!s || s.autoPlay === false) continue;
+    if (s.type !== 'pause' && s.type !== 'timer' && s.type !== 'transition' && s.type !== 'image' && s.videoId) {
+      const standby = getStandbySlot();
+      ensureRemoteSlotPlayer(standby, s.videoId, s.start || 0, false, s.useCaptions !== false);
+      break;
+    }
+  }
+}
 
 function getRemoteSlotEl(slot) {
   return document.getElementById(slot === 'B' ? 'remoteSlotB' : 'remoteSlotA');
@@ -249,7 +264,9 @@ function playRemoteTransition(effect, duration, token, incomingSrc = '', incomin
 
 function syncFromState(state) {
   pendingState = state;
-  const { lesson, currentIndex, currentElapsed, isPlaying, captionsEnabled, blackScreenActive, speedRate, transitionEffect, transitionDuration, transitionToken, transitionIncomingSrc } = state;
+  if (state.lesson) cachedLesson = state.lesson;
+  const lesson = state.lesson || cachedLesson;
+  const { currentIndex, currentElapsed, isPlaying, captionsEnabled, blackScreenActive, speedRate, transitionEffect, transitionDuration, transitionToken, transitionIncomingSrc } = state;
   const nextSegForFx = lesson && Array.isArray(lesson.segments) ? lesson.segments[currentIndex + 1] || null : null;
   if (transitionToken) {
     playRemoteTransition(transitionEffect, transitionDuration, transitionToken, transitionIncomingSrc || '', nextSegForFx);
@@ -351,10 +368,14 @@ function syncFromState(state) {
 
   if (typeof player.getCurrentTime === 'function') {
     const remoteTime = player.getCurrentTime();
-    if (Math.abs(remoteTime - targetTime) > 1.5 && typeof player.seekTo === 'function') {
+    const nowMs = Date.now();
+    if (Math.abs(remoteTime - targetTime) > 0.4 && nowMs - lastSeekAt > 600 && typeof player.seekTo === 'function') {
+      lastSeekAt = nowMs;
       player.seekTo(targetTime, true);
     }
   }
+
+  preloadRemoteNextVideo(lesson, currentIndex);
 
   if (typeof player.getPlayerState === 'function') {
     const ytState = player.getPlayerState();

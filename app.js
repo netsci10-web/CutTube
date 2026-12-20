@@ -1,4 +1,4 @@
-const APP_VERSION = '1.12.5';
+const APP_VERSION = '1.12.6';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -310,7 +310,11 @@ function getActiveFile() {
   return found || fileStore.files[0];
 }
 
+let lessonSyncSeq = 1;
+let lastBroadcastLessonSeq = -1;
+
 function saveLesson() {
+  lessonSyncSeq += 1;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(fileStore));
 }
 
@@ -454,6 +458,7 @@ function ensureSlotPlayer(slot, videoId, startSeconds, autoplay = false, caption
           applyCaptionsModule();
           applyPlaybackSettings();
         }
+        broadcastState();
         if (event.data === YT.PlayerState.ENDED) {
           handleSegmentEnd();
         }
@@ -579,16 +584,19 @@ function renderSegmentedTrack() {
 
 let latestElapsed = 0;
 
-function broadcastState() {
+function broadcastState(forceFullLesson = false) {
   const isPlaying = playerReady && player && typeof player.getPlayerState === 'function'
     ? player.getPlayerState() === YT.PlayerState.PLAYING
     : false;
   const curSeg = lesson.segments[currentIndex];
   const effectiveElapsed = curSeg && curSeg.type === 'timer' ? waitTimerElapsed : latestElapsed;
+  const shouldSendLesson = forceFullLesson || lastBroadcastLessonSeq !== lessonSyncSeq;
+  if (shouldSendLesson) lastBroadcastLessonSeq = lessonSyncSeq;
   syncChannel.postMessage({
     kind: 'STATE_UPDATE',
     hostId: SESSION_ID,
-    lesson,
+    lesson: shouldSendLesson ? lesson : null,
+    lessonSeq: lessonSyncSeq,
     currentIndex,
     currentElapsed: effectiveElapsed,
     isPlaying,
@@ -638,7 +646,7 @@ syncChannel.onmessage = (event) => {
   }
   if (msg.kind === 'REQUEST_STATE') {
     updateRemoteBtnUI(true);
-    broadcastState();
+    broadcastState(true);
     return;
   }
   if (msg.kind === 'COMMAND') {
@@ -864,7 +872,7 @@ function startMonitor() {
         advancingLock = false;
       }, 1200);
     }
-  }, 300);
+  }, 200);
 }
 
 const LOOP_ICON_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>';
