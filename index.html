@@ -21,7 +21,7 @@
       <div>
         <div class="brand-title-row">
           <h1>튜브컷컷</h1>
-          <span class="version-badge" id="appVersionBadge">v1.7.7</span>
+          <span class="version-badge" id="appVersionBadge">v1.8.0</span>
         </div>
         <p class="subtitle">여러 유튜버의 핵심 구간을 엮어 만드는 인터랙티브 웹 교재</p>
       </div>
@@ -496,6 +496,40 @@
     </div>
   </dialog>
 
+  <dialog id="timerDialog" class="modal">
+    <form id="timerForm" class="modal-form">
+      <div class="modal-header">
+        <h3 id="timerModalTitle">대기 타이머 추가</h3>
+        <button type="button" id="closeTimerBtn" class="btn-icon" aria-label="닫기">✕</button>
+      </div>
+      <label>
+        제목
+        <input type="text" id="inputTimerTitle" placeholder="예: 대기 타이머" required />
+      </label>
+      <label>
+        대기 시간 (초)
+        <div class="transition-dur-row">
+          <div class="transition-dur-presets" id="timerDurPresets">
+            <button type="button" class="dur-preset-btn" data-dur="1">1</button>
+            <button type="button" class="dur-preset-btn" data-dur="2">2</button>
+            <button type="button" class="dur-preset-btn" data-dur="3">3</button>
+            <button type="button" class="dur-preset-btn" data-dur="4">4</button>
+            <button type="button" class="dur-preset-btn is-selected" data-dur="5">5</button>
+            <button type="button" class="dur-preset-btn" data-dur="10">10</button>
+            <button type="button" class="dur-preset-btn" data-dur="15">15</button>
+            <button type="button" class="dur-preset-btn" data-dur="20">20</button>
+          </div>
+          <span class="dur-other-label">기타</span>
+          <input type="number" id="inputTimerDuration" class="dur-custom-input" min="1" max="3600" step="1" value="5" required />
+        </div>
+      </label>
+      <div class="modal-actions">
+        <button type="button" id="cancelTimerBtn" class="btn btn-ghost">취소</button>
+        <button type="submit" id="submitTimerBtn" class="btn btn-primary">추가</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="transitionDialog" class="modal">
     <form id="transitionForm" class="modal-form">
       <div class="modal-header">
@@ -606,7 +640,7 @@
       <div class="settings-card">
         <div class="settings-row">
           <span>현재 앱 버전</span>
-          <strong id="settingsCurrentVersion">v1.7.7</strong>
+          <strong id="settingsCurrentVersion">v1.8.0</strong>
         </div>
         <div class="settings-row">
           <span>파일 호환 스키마</span>

@@ -1,4 +1,5 @@
-const APP_VERSION = '1.7.7';
+const APP_VERSION = '1.8.0';
+let editingTimerIndex = null;
 
 let confirmResolver = null;
 function showConfirmDialog(message) {
@@ -1410,14 +1411,7 @@ function renderSegmentListOnly() {
       if (e.target.closest('.btn-edit-seg')) {
         e.stopPropagation();
         if (item.type === 'timer') {
-          const nextSec = prompt('타이머 대기 시간(초)을 입력하세요:', String(getItemDuration(item)));
-          const parsed = Number(nextSec);
-          if (nextSec && !Number.isNaN(parsed) && parsed > 0) {
-            item.duration = Math.round(parsed);
-            saveLesson();
-            renderUI();
-            broadcastState();
-          }
+          openTimerModal(idx);
           return;
         }
         if (item.type === 'transition') {
@@ -2055,17 +2049,73 @@ document.getElementById('addPauseItemBtn').addEventListener('click', () => {
   broadcastState();
 });
 
-document.getElementById('addTimerItemBtn').addEventListener('click', () => {
-  const secStr = prompt('대기 타이머 시간(초)을 입력하세요:', '5');
-  if (secStr === null) return;
-  const dur = Math.max(1, Math.round(Number(secStr) || 5));
-  lesson.segments.push({
-    id: `timer-${Date.now()}`,
-    type: 'timer',
-    duration: dur,
-    title: `대기 타이머 (${formatTime(dur)})`
+const timerDialog = document.getElementById('timerDialog');
+function syncTimerDurPresetUI(val) {
+  const num = Math.round(Number(val) || 0);
+  document.querySelectorAll('#timerDurPresets .dur-preset-btn').forEach((btn) => {
+    btn.classList.toggle('is-selected', Number(btn.dataset.dur) === num);
   });
+}
+
+document.querySelectorAll('#timerDurPresets .dur-preset-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const durInput = document.getElementById('inputTimerDuration');
+    if (durInput) durInput.value = btn.dataset.dur;
+    syncTimerDurPresetUI(btn.dataset.dur);
+  });
+});
+
+document.getElementById('inputTimerDuration')?.addEventListener('input', (e) => {
+  syncTimerDurPresetUI(e.target.value);
+});
+
+function openTimerModal(segIdx = null) {
+  editingTimerIndex = segIdx;
+  const titleEl = document.getElementById('timerModalTitle');
+  const submitBtn = document.getElementById('submitTimerBtn');
+  const nameInput = document.getElementById('inputTimerTitle');
+  const durInput = document.getElementById('inputTimerDuration');
+  if (segIdx !== null && lesson.segments[segIdx] && lesson.segments[segIdx].type === 'timer') {
+    const seg = lesson.segments[segIdx];
+    titleEl.textContent = '대기 타이머 편집';
+    submitBtn.textContent = '수정 저장';
+    nameInput.value = String(seg.title || '대기 타이머').replace(/\s*\(\d+:\d+(?::\d+)?\)\s*/g, '').trim() || '대기 타이머';
+    durInput.value = String(getItemDuration(seg));
+    syncTimerDurPresetUI(durInput.value);
+  } else {
+    titleEl.textContent = '대기 타이머 추가';
+    submitBtn.textContent = '추가';
+    nameInput.value = '대기 타이머';
+    durInput.value = '5';
+    syncTimerDurPresetUI(5);
+  }
+  timerDialog?.showModal();
+}
+
+document.getElementById('addTimerItemBtn').addEventListener('click', () => openTimerModal(null));
+document.getElementById('closeTimerBtn')?.addEventListener('click', () => timerDialog?.close());
+document.getElementById('cancelTimerBtn')?.addEventListener('click', () => timerDialog?.close());
+document.getElementById('timerForm')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const title = document.getElementById('inputTimerTitle').value.trim() || '대기 타이머';
+  const duration = Math.max(1, Math.round(Number(document.getElementById('inputTimerDuration').value) || 5));
+  if (editingTimerIndex !== null && lesson.segments[editingTimerIndex]) {
+    lesson.segments[editingTimerIndex] = {
+      ...lesson.segments[editingTimerIndex],
+      type: 'timer',
+      title,
+      duration
+    };
+  } else {
+    lesson.segments.push({
+      id: `timer-${Date.now()}`,
+      type: 'timer',
+      title,
+      duration
+    });
+  }
   saveLesson();
+  timerDialog?.close();
   renderUI();
   broadcastState();
 });
