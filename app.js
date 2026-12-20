@@ -1,4 +1,4 @@
-const APP_VERSION = '1.12.4';
+const APP_VERSION = '1.12.5';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -540,7 +540,7 @@ function renderSegmentedTrack() {
   track.innerHTML = '';
 
   lesson.segments.forEach((item, idx) => {
-    if (isMediaSegment(item) && item.autoPlay === false) return;
+    if (item.autoPlay === false) return;
     const isBreak = item.type === 'pause' || item.type === 'timer' || item.type === 'transition';
     const dur = item.type === 'pause' ? 12 : getItemDuration(item);
     const segEl = document.createElement('div');
@@ -690,13 +690,13 @@ function updateProgressDisplay(currentElapsed) {
   let totalDuration = 0;
   let completedBefore = 0;
   lesson.segments.forEach((item, idx) => {
-    if (isMediaSegment(item) && item.autoPlay === false) return;
+    if (item.autoPlay === false) return;
     const dur = getItemDuration(item);
     totalDuration += dur;
     if (idx < currentIndex) completedBefore += dur;
   });
 
-  const curIsSkipped = seg && isMediaSegment(seg) && seg.autoPlay === false;
+  const curIsSkipped = seg && seg.autoPlay === false;
   const totalElapsed = completedBefore + (curIsSkipped ? 0 : clampedElapsed);
   const totalPct = totalDuration > 0 ? Math.min(100, Math.max(0, (totalElapsed / totalDuration) * 100)) : 0;
 
@@ -873,7 +873,7 @@ function findNextAutoPlayIndex(fromIdx) {
   for (let i = fromIdx + 1; i < lesson.segments.length; i += 1) {
     const s = lesson.segments[i];
     if (!s) continue;
-    if (isMediaSegment(s) && s.autoPlay === false) continue;
+    if (s.autoPlay === false) continue;
     return i;
   }
   return -1;
@@ -1400,7 +1400,7 @@ function renderFileList() {
           document.querySelectorAll('.file-group-box.drag-over').forEach((el) => el.classList.remove('drag-over'));
         });
 
-        li.querySelector('.segment-auto-check')?.addEventListener('click', (e) => {
+        li.querySelector('.segment-auto-check, .break-auto-check')?.addEventListener('click', (e) => {
       e.stopPropagation();
     });
     li.querySelector('.seg-auto-checkbox')?.addEventListener('change', (e) => {
@@ -1641,7 +1641,7 @@ function renderSegmentListOnly() {
   lesson.segments.forEach((item, idx) => {
     const isBreak = item.type === 'pause' || item.type === 'timer' || item.type === 'transition';
     const li = document.createElement('li');
-    const isAutoSkip = isMediaSegment(item) && item.autoPlay === false;
+    const isAutoSkip = item.autoPlay === false;
     li.className = `segment-item${idx === currentIndex ? ' active' : ''}${isAutoSkip ? ' is-auto-skip' : ''}${item.type === 'pause' ? ' is-pause' : item.type === 'timer' ? ' is-timer' : item.type === 'transition' ? ' is-transition' : ''}`;
     li.draggable = playlistEditMode;
 
@@ -1662,6 +1662,7 @@ function renderSegmentListOnly() {
               : item.title;
       li.innerHTML = `
         <span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span>
+        <label class="break-auto-check" title="자동 연속 재생 포함"><input type="checkbox" class="seg-auto-checkbox" ${item.autoPlay !== false ? 'checked' : ''} /></label>
         <div class="segment-info">
           <div class="segment-title" title="${escapeHtml(item.title)}">${escapeHtml(displayTitle)}</div>
           <div class="segment-meta"><span>${desc}</span></div>
@@ -1741,7 +1742,7 @@ function renderSegmentListOnly() {
       draggedSegIdx = null;
       document.querySelectorAll('.segment-item.drag-over-item').forEach((el) => el.classList.remove('drag-over-item'));
     });
-    li.querySelector('.segment-auto-check')?.addEventListener('click', (e) => {
+    li.querySelector('.segment-auto-check, .break-auto-check')?.addEventListener('click', (e) => {
       e.stopPropagation();
     });
     li.querySelector('.seg-auto-checkbox')?.addEventListener('change', (e) => {
