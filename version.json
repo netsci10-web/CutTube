@@ -1,5 +1,5 @@
 {
-  "version": "1.11.3",
+  "version": "1.11.4",
   "schemaVersion": 2,
-  "notes": "로컬 썸네일 프레임 자동 추출을 yt-dlp --download-sections + imageio-ffmpeg(mjpeg 파이프) 방식으로 개선하여 403 오류 해결"
+  "notes": "순서 편집 아이콘을 위/아래 화살표(swap_vert)로 변경하여 보기 전환 아이콘과 명확히 구분"
 }
