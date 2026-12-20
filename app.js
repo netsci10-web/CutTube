@@ -1,4 +1,4 @@
-const APP_VERSION = '1.1.3';
+const APP_VERSION = '1.1.4';
 const FILE_SCHEMA_VERSION = 2;
 const GITHUB_VERSION_URL = 'https://raw.githubusercontent.com/netsci10-web/TubeCutCut/main/version.json';
 const STORAGE_KEY = 'tube_curator_files_v2';
@@ -2528,7 +2528,7 @@ document.getElementById('ytPopupLoginBtn')?.addEventListener('click', () => {
   const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - w) / 2));
   const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - h) / 2));
   window.open(
-    'https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F',
+    'https://www.youtube.com/',
     'ytLoginPopup',
     `width=${w},height=${h},left=${left},top=${top},noopener=no`
   );

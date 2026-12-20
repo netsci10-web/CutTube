@@ -1,5 +1,5 @@
 {
-  "version": "1.1.3",
+  "version": "1.1.4",
   "schemaVersion": 2,
-  "notes": "여러 메인 탭이 열려 있어도 세컨 화면이 열린 창과만 동기화되도록 세션 분리 수정"
+  "notes": "YouTube 로그인 창 열기 주소를 youtube.com으로 변경해 리디렉션 오류 해결"
 }
