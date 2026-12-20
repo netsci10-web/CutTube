@@ -1,4 +1,4 @@
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.5.1';
 const PLAYLIST_VIEW_KEY = 'tube_curator_playlist_view';
 let playlistViewMode = localStorage.getItem(PLAYLIST_VIEW_KEY) === 'list' ? 'list' : 'thumb';
 const VIEW_THUMB_ICON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M4 11h5V5H4v6zm0 7h5v-6H4v6zm6 0h5v-6h-5v6zm6 0h5v-6h-5v6zm-6-7h5V5h-5v6zm6-6v6h5V5h-5z"/></svg>';
@@ -1153,7 +1153,7 @@ function renderSegmentListOnly() {
         item.type === 'pause' && playlistViewMode === 'thumb'
           ? String(item.title || '').replace(/\s*\(설명\/토론\)\s*/g, '').trim() || '수업 일시정지'
           : item.type === 'timer' && playlistViewMode === 'thumb'
-            ? `${String(item.title || '타이머').trim()} ${formatTime(getItemDuration(item))}`
+            ? `${String(item.title || '대기 타이머').replace(/\s*\(\d+:\d+(?::\d+)?\)\s*/g, '').trim() || '대기 타이머'} ${formatTime(getItemDuration(item))}`
             : item.title;
       li.innerHTML = `
         <span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span>
