@@ -1,5 +1,5 @@
 {
-  "version": "1.1.4",
+  "version": "1.0.0",
   "schemaVersion": 2,
-  "notes": "YouTube 로그인 창 열기 주소를 youtube.com으로 변경해 리디렉션 오류 해결"
+  "notes": "튜브컷컷 v1.0.0 정식 릴리스"
 }
