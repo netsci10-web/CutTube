@@ -1,5 +1,5 @@
 {
-  "version": "1.9.3",
+  "version": "1.9.4",
   "schemaVersion": 2,
-  "notes": "메인 화면 YouTube 플레이어 내부 슬라이드바/컨트롤 숨김(controls: 0) 적용"
+  "notes": "재생목록 보기 전환 버튼을 자동 연속 재생 앞으로 이동"
 }

@@ -1,4 +1,4 @@
-const APP_VERSION = '1.9.3';
+const APP_VERSION = '1.9.4';
 let editingTimerIndex = null;
 
 let confirmResolver = null;

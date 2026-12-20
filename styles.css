@@ -1414,6 +1414,12 @@ body.app-fullscreen-fallback .layout {
   margin-bottom: 12px;
 }
 
+.toolbar-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .playlist-file-summary {
   display: flex;
   align-items: center;
