@@ -1,4 +1,4 @@
-const APP_VERSION = '1.7.3';
+const APP_VERSION = '1.7.4';
 let editingImageIndex = null;
 let pendingImageDataUrl = '';
 const TRANSITION_LABELS = {
@@ -777,7 +777,7 @@ function playSegment(index, autoplay = true) {
 }
 
 function playTransitionEffect(effect, duration) {
-  const dur = Math.max(0.3, Math.min(5, Number(duration) || 1));
+  const dur = Math.max(0.1, Math.min(10, Number(duration) || 1));
   const token = `fx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   activeTransitionState = { effect: effect || 'fade', duration: dur, token };
   const overlay = document.getElementById('transitionOverlay');
@@ -787,11 +787,22 @@ function playTransitionEffect(effect, duration) {
     overlay.hidden = false;
     void overlay.offsetWidth;
     overlay.classList.add(`fx-${effect || 'fade'}`);
-    setTimeout(() => {
+  }
+  const ytEl = document.getElementById('ytPlayer');
+  if (effect === 'zoom' && ytEl) {
+    ytEl.classList.remove('video-fx-zoom');
+    ytEl.style.setProperty('--fx-dur', `${dur}s`);
+    void ytEl.offsetWidth;
+    ytEl.classList.add('video-fx-zoom');
+  }
+  setTimeout(() => {
+    if (overlay) {
       overlay.hidden = true;
       overlay.className = 'transition-overlay';
-    }, dur * 1000 + 80);
-  }
+    }
+    const curYt = document.getElementById('ytPlayer');
+    if (curYt) curYt.classList.remove('video-fx-zoom');
+  }, dur * 1000 + 80);
   return dur;
 }
 
@@ -2989,6 +3000,25 @@ document.querySelectorAll('#transitionPickerGrid .transition-choice').forEach((b
   btn.addEventListener('click', () => setSelectedTransitionEffect(btn.dataset.effect));
 });
 
+function syncTransitionDurPresetUI(val) {
+  const num = Math.round((Number(val) || 1) * 10) / 10;
+  document.querySelectorAll('#transitionDurPresets .dur-preset-btn').forEach((btn) => {
+    btn.classList.toggle('is-selected', Number(btn.dataset.dur) === num);
+  });
+}
+
+document.querySelectorAll('#transitionDurPresets .dur-preset-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const durInput = document.getElementById('inputTransitionDuration');
+    if (durInput) durInput.value = btn.dataset.dur;
+    syncTransitionDurPresetUI(btn.dataset.dur);
+  });
+});
+
+document.getElementById('inputTransitionDuration')?.addEventListener('input', (e) => {
+  syncTransitionDurPresetUI(e.target.value);
+});
+
 function openTransitionModal(segIdx = null) {
   editingTransitionIndex = segIdx;
   const titleEl = document.getElementById('transitionModalTitle');
@@ -3000,11 +3030,13 @@ function openTransitionModal(segIdx = null) {
     submitBtn.textContent = '수정 저장';
     setSelectedTransitionEffect(seg.effect);
     durInput.value = String(getItemDuration(seg));
+    syncTransitionDurPresetUI(durInput.value);
   } else {
     titleEl.textContent = '장면 전환 추가';
     submitBtn.textContent = '추가';
     setSelectedTransitionEffect('fade');
     durInput.value = '1';
+    syncTransitionDurPresetUI(1);
   }
   transitionDialog?.showModal();
 }

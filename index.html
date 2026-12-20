@@ -21,7 +21,7 @@
       <div>
         <div class="brand-title-row">
           <h1>튜브컷컷</h1>
-          <span class="version-badge" id="appVersionBadge">v1.7.3</span>
+          <span class="version-badge" id="appVersionBadge">v1.7.4</span>
         </div>
         <p class="subtitle">여러 유튜버의 핵심 구간을 엮어 만드는 인터랙티브 웹 교재</p>
       </div>
@@ -529,8 +529,18 @@
         </div>
       </label>
       <label>
-        전환 시간 (초, 0.3 ~ 5)
-        <input type="number" id="inputTransitionDuration" min="0.3" max="5" step="0.1" value="1" required />
+        전환 시간 (초)
+        <div class="transition-dur-row">
+          <div class="transition-dur-presets" id="transitionDurPresets">
+            <button type="button" class="dur-preset-btn" data-dur="0.3">0.3</button>
+            <button type="button" class="dur-preset-btn is-selected" data-dur="1">1</button>
+            <button type="button" class="dur-preset-btn" data-dur="2">2</button>
+            <button type="button" class="dur-preset-btn" data-dur="3">3</button>
+            <button type="button" class="dur-preset-btn" data-dur="4">4</button>
+            <button type="button" class="dur-preset-btn" data-dur="5">5</button>
+          </div>
+          <input type="number" id="inputTransitionDuration" class="dur-custom-input" min="0.1" max="10" step="0.1" value="1" required />
+        </div>
       </label>
       <div class="modal-actions">
         <button type="button" id="cancelTransitionBtn" class="btn btn-ghost">취소</button>
@@ -581,7 +591,7 @@
       <div class="settings-card">
         <div class="settings-row">
           <span>현재 앱 버전</span>
-          <strong id="settingsCurrentVersion">v1.7.3</strong>
+          <strong id="settingsCurrentVersion">v1.7.4</strong>
         </div>
         <div class="settings-row">
           <span>파일 호환 스키마</span>

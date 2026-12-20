@@ -65,15 +65,23 @@ function playRemoteTransition(effect, duration, token) {
     overlay.hidden = true;
     document.body.appendChild(overlay);
   }
-  const dur = Math.max(0.3, Math.min(5, Number(duration) || 1));
+  const dur = Math.max(0.1, Math.min(10, Number(duration) || 1));
   overlay.className = 'transition-overlay';
   overlay.style.setProperty('--fx-dur', `${dur}s`);
   overlay.hidden = false;
   void overlay.offsetWidth;
   overlay.classList.add(`fx-${effect || 'fade'}`);
+  const playerWrap = document.getElementById('remotePlayer');
+  if (effect === 'zoom' && playerWrap) {
+    playerWrap.classList.remove('video-fx-zoom');
+    playerWrap.style.setProperty('--fx-dur', `${dur}s`);
+    void playerWrap.offsetWidth;
+    playerWrap.classList.add('video-fx-zoom');
+  }
   setTimeout(() => {
     overlay.hidden = true;
     overlay.className = 'transition-overlay';
+    if (playerWrap) playerWrap.classList.remove('video-fx-zoom');
   }, dur * 1000 + 80);
 }
 
