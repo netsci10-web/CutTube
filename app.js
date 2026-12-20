@@ -1474,9 +1474,19 @@ async function handleFindVideo() {
   loadPreviewPlayer(videoId, startVal);
 
   try {
-    const res = await fetch(`/api/yt-info?v=${encodeURIComponent(videoId)}`);
-    if (!res.ok) throw new Error('API fetch failed');
-    const info = await res.json();
+    let info = null;
+    try {
+      const res = await fetch(`/api/yt-info?v=${encodeURIComponent(videoId)}`);
+      if (res.ok) info = await res.json();
+    } catch (_) {}
+    if (!info) {
+      const oembedRes = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`)}`);
+      if (oembedRes.ok) {
+        const oe = await oembedRes.json();
+        info = { title: oe.title || '', channel: oe.author_name || '', duration: 0 };
+      }
+    }
+    if (!info) throw new Error('API fetch failed');
     if (info.duration && info.duration > 0) previewDuration = info.duration;
     if (info.title) document.getElementById('inputTitle').value = info.title;
     if (info.channel) document.getElementById('inputChannel').value = info.channel;
@@ -2194,29 +2204,32 @@ window.tubeCurator = {
   })
 };
 
+const isLocalBridgeServer = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
 let lastPostedStateAt = 0;
-setInterval(async () => {
-  try {
-    const res = await fetch('/api/commands');
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data.commands) && data.commands.length > 0) {
-        data.commands.forEach((cmd) => executeGeminiTool(cmd.name, cmd.args || {}));
+if (isLocalBridgeServer) {
+  setInterval(async () => {
+    try {
+      const res = await fetch('/api/commands');
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.commands) && data.commands.length > 0) {
+          data.commands.forEach((cmd) => executeGeminiTool(cmd.name, cmd.args || {}));
+        }
       }
+      const now = Date.now();
+      if (now - lastPostedStateAt > 1500) {
+        lastPostedStateAt = now;
+        fetch('/api/state', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(window.tubeCurator.getState())
+        }).catch(() => {});
+      }
+    } catch (e) {
+      // Ignore transient polling errors
     }
-    const now = Date.now();
-    if (now - lastPostedStateAt > 1500) {
-      lastPostedStateAt = now;
-      fetch('/api/state', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(window.tubeCurator.getState())
-      }).catch(() => {});
-    }
-  } catch (e) {
-    // Ignore transient polling errors
-  }
-}, 400);
+  }, 400);
+}
 
 setInterval(() => {
   if (!remoteOpenState) return;
