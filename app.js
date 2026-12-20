@@ -1,4 +1,30 @@
-const APP_VERSION = '1.7.5';
+const APP_VERSION = '1.7.6';
+
+let confirmResolver = null;
+function showConfirmDialog(message) {
+  const dlg = document.getElementById('confirmDialog');
+  const msgEl = document.getElementById('confirmDialogMessage');
+  if (!dlg || !msgEl) return Promise.resolve(window.confirm(message));
+  msgEl.textContent = message;
+  if (confirmResolver) {
+    confirmResolver(false);
+    confirmResolver = null;
+  }
+  return new Promise((resolve) => {
+    confirmResolver = resolve;
+    dlg.showModal();
+  });
+}
+
+function resolveConfirmDialog(result) {
+  const dlg = document.getElementById('confirmDialog');
+  if (dlg && dlg.open) dlg.close();
+  if (confirmResolver) {
+    const r = confirmResolver;
+    confirmResolver = null;
+    r(Boolean(result));
+  }
+}
 let editingImageIndex = null;
 let pendingImageDataUrl = '';
 const TRANSITION_LABELS = {
@@ -1028,9 +1054,9 @@ function renderFileList() {
 
     const delGroupBtn = header.querySelector('.btn-del-group');
     if (delGroupBtn) {
-      delGroupBtn.addEventListener('click', (e) => {
+      delGroupBtn.addEventListener('click', async (e) => {
         e.stopPropagation();
-        if (!confirm(`"${groupName}" 그룹을 삭제할까요?\n(소속 파일은 다른 그룹으로 이동됩니다.)`)) return;
+        if (!(await showConfirmDialog(`"${groupName}" 그룹을 삭제할까요?\n(소속 파일은 다른 그룹으로 이동됩니다.)`))) return;
         const fallbackGroup = fileStore.groups.find((g) => g !== groupName) || '기본 그룹';
         fileStore.files.forEach((f) => {
           if (f.group === groupName) f.group = fallbackGroup;
@@ -1151,13 +1177,13 @@ function renderFileList() {
   });
 }
 
-function deleteFile(fileId) {
+async function deleteFile(fileId) {
   if (fileStore.files.length <= 1) {
     alert('최소 1개 이상의 파일이 필요합니다.');
     return;
   }
   const target = fileStore.files.find((f) => f.id === fileId);
-  if (!confirm(`"${target ? target.title : '이 파일'}"을(를) 삭제할까요?`)) return;
+  if (!(await showConfirmDialog(`"${target ? target.title : '이 파일'}"을(를) 삭제할까요?`))) return;
   fileStore.files = fileStore.files.filter((f) => f.id !== fileId);
   if (fileStore.activeFileId === fileId) {
     fileStore.activeFileId = fileStore.files[0].id;
@@ -1509,13 +1535,13 @@ function renderUI() {
   updateProgressDisplay(0);
 }
 
-function deleteSegment(idx) {
+async function deleteSegment(idx) {
   if (lesson.segments.length <= 1) {
     alert('최소 1개 이상의 학습 구간이 필요합니다.');
     return;
   }
   const target = lesson.segments[idx];
-  if (!confirm(`"${target ? target.title : '이 구간'}"을(를) 재생목록에서 삭제할까요?`)) return;
+  if (!(await showConfirmDialog(`"${target ? target.title : '이 구간'}"을(를) 재생목록에서 삭제할까요?`))) return;
   lesson.segments.splice(idx, 1);
   if (currentIndex >= lesson.segments.length) {
     currentIndex = lesson.segments.length - 1;
@@ -3188,6 +3214,14 @@ document.getElementById('togglePlaylistViewBtn')?.addEventListener('click', () =
     localStorage.setItem(PLAYLIST_VIEW_KEY, playlistViewMode);
   } catch (e) {}
   renderSegmentListOnly();
+});
+
+document.getElementById('confirmOkBtn')?.addEventListener('click', () => resolveConfirmDialog(true));
+document.getElementById('confirmCancelBtn')?.addEventListener('click', () => resolveConfirmDialog(false));
+document.getElementById('closeConfirmBtn')?.addEventListener('click', () => resolveConfirmDialog(false));
+document.getElementById('confirmDialog')?.addEventListener('cancel', (e) => {
+  e.preventDefault();
+  resolveConfirmDialog(false);
 });
 
 setTimeout(() => checkForGitHubUpdates(true), 2500);
