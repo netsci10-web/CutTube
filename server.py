@@ -1,5 +1,7 @@
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -205,6 +207,25 @@ class CuratorHandler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
 
+def open_app_window(url: str):
+    candidates = [
+        shutil.which("chrome"),
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        os.path.join(os.environ.get("LOCALAPPDATA", ""), r"Google\Chrome\Application\chrome.exe"),
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+    ]
+    for exe in candidates:
+        if exe and os.path.isfile(exe):
+            try:
+                subprocess.Popen([exe, f"--app={url}"])
+                return
+            except Exception:
+                pass
+    webbrowser.open(url)
+
+
 if __name__ == "__main__":
     port = 8765
     try:
@@ -215,9 +236,9 @@ if __name__ == "__main__":
 
     url = f"http://localhost:{port}/"
     print(f"Serving TubeCutCut on {url}")
-    if getattr(sys, "frozen", False) and "--no-browser" not in sys.argv:
-        print("브라우저에서 튜브컷컷을 엽니다. (이 창을 닫으면 서버가 종료됩니다.)")
-        threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+    if (getattr(sys, "frozen", False) or "--app" in sys.argv) and "--no-browser" not in sys.argv:
+        print("앱 창 모드로 튜브컷컷을 엽니다. (이 창을 닫으면 서버가 종료됩니다.)")
+        threading.Timer(0.6, lambda: open_app_window(url)).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

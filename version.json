@@ -1,5 +1,5 @@
 {
-  "version": "1.4.1",
+  "version": "1.5.0",
   "schemaVersion": 2,
-  "notes": "썸네일 모드 일시정지/타이머 카드의 제목을 박스 정중앙에 정렬"
+  "notes": "프로그램 실행 시 Chrome/Edge 앱 모드(--app)로 주소창·도구상자 없는 전용 창 실행 지원"
 }
