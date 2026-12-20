@@ -1,5 +1,5 @@
 {
-  "version": "1.11.0",
+  "version": "1.11.1",
   "schemaVersion": 2,
-  "notes": "썸네일 정확한 설정 지원: 로컬 서버 프레임 자동 추출(/api/extract-thumb) + Ctrl+V 클립보드 붙여넣기/이미지 업로드 + YouTube 기본 스틸 4종 직접 선택"
+  "notes": "구간 추가/편집 미리보기 플레이어 재사용(cueVideoById/seekTo) 및 드래그 종료 시 단일 seekTo로 재생/구간이동 지연 개선"
 }

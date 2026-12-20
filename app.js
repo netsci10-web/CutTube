@@ -1,4 +1,4 @@
-const APP_VERSION = '1.11.0';
+const APP_VERSION = '1.11.1';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -2101,18 +2101,36 @@ document.getElementById('saveNoteInlineBtn').addEventListener('click', () => {
 // Add / Edit Segment Modal
 const dialog = document.getElementById('addSegmentDialog');
 
-function destroyPreviewPlayer() {
+let previewVideoId = null;
+
+function stopPreviewClock() {
   if (previewClockTimer) {
     clearInterval(previewClockTimer);
     previewClockTimer = null;
   }
-  if (previewPlayer && typeof previewPlayer.destroy === 'function') {
-    previewPlayer.destroy();
-    previewPlayer = null;
+}
+
+function startPreviewClock() {
+  stopPreviewClock();
+  previewClockTimer = setInterval(() => {
+    if (!previewPlayerReady || !previewPlayer || typeof previewPlayer.getCurrentTime !== 'function') return;
+    if (typeof previewPlayer.getDuration === 'function') {
+      const d = previewPlayer.getDuration();
+      if (d > 0 && d !== previewDuration) previewDuration = d;
+    }
+    const t = previewPlayer.getCurrentTime();
+    const clock = document.getElementById('previewClock');
+    if (clock) clock.textContent = formatTime(t);
+    updatePreviewRangeUI(t);
+  }, 250);
+}
+
+function destroyPreviewPlayer() {
+  stopPreviewClock();
+  if (previewPlayer && previewPlayerReady && typeof previewPlayer.pauseVideo === 'function') {
+    try { previewPlayer.pauseVideo(); } catch (e) {}
   }
-  previewPlayerReady = false;
-  const box = document.getElementById('previewPlayerBox');
-  if (box) box.hidden = true;
+  updatePreviewPlayPauseUI(false);
 }
 
 function updatePreviewRangeUI(currentSec = null) {
@@ -2154,13 +2172,29 @@ function loadPreviewPlayer(videoId, startSec = 0) {
   const box = document.getElementById('previewPlayerBox');
   if (box) box.hidden = false;
 
-  if (previewClockTimer) clearInterval(previewClockTimer);
+  const targetSec = Math.max(0, Math.floor(startSec || 0));
+  updatePreviewRangeUI(targetSec);
+
+  if (previewPlayer && previewPlayerReady) {
+    if (previewVideoId === videoId && typeof previewPlayer.seekTo === 'function') {
+      previewPlayer.seekTo(targetSec, true);
+      if (typeof previewPlayer.pauseVideo === 'function') previewPlayer.pauseVideo();
+    } else if (typeof previewPlayer.cueVideoById === 'function') {
+      previewVideoId = videoId;
+      previewPlayer.cueVideoById({ videoId, startSeconds: targetSec });
+    }
+    updatePreviewPlayPauseUI(false);
+    startPreviewClock();
+    return;
+  }
+
+  stopPreviewClock();
   if (previewPlayer && typeof previewPlayer.destroy === 'function') {
     previewPlayer.destroy();
     previewPlayer = null;
   }
   previewPlayerReady = false;
-  updatePreviewRangeUI(startSec);
+  previewVideoId = videoId;
 
   previewPlayer = new YT.Player('previewYtPlayer', {
     videoId,
@@ -2168,7 +2202,7 @@ function loadPreviewPlayer(videoId, startSec = 0) {
       autoplay: 0,
       rel: 0,
       modestbranding: 1,
-      start: Math.floor(startSec)
+      start: targetSec
     },
     events: {
       onReady: () => {
@@ -2178,18 +2212,8 @@ function loadPreviewPlayer(videoId, startSec = 0) {
           const d = previewPlayer.getDuration();
           if (d > 0) previewDuration = d;
         }
-        updatePreviewRangeUI(startSec);
-        previewClockTimer = setInterval(() => {
-          if (!previewPlayerReady || !previewPlayer || typeof previewPlayer.getCurrentTime !== 'function') return;
-          if (typeof previewPlayer.getDuration === 'function') {
-            const d = previewPlayer.getDuration();
-            if (d > 0 && d !== previewDuration) previewDuration = d;
-          }
-          const t = previewPlayer.getCurrentTime();
-          const clock = document.getElementById('previewClock');
-          if (clock) clock.textContent = formatTime(t);
-          updatePreviewRangeUI(t);
-        }, 250);
+        updatePreviewRangeUI(targetSec);
+        startPreviewClock();
       },
       onStateChange: (event) => {
         updatePreviewPlayPauseUI(event.data === YT.PlayerState.PLAYING);
@@ -2206,6 +2230,7 @@ function bindPreviewHandleDrag(handleEl, isStart) {
     const track = document.getElementById('previewRangeTrack');
     if (!track) return;
 
+    let lastDraggedSec = null;
     const onMove = (ev) => {
       const rect = track.getBoundingClientRect();
       const ratio = rect.width > 0 ? Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width)) : 0;
@@ -2222,15 +2247,16 @@ function bindPreviewHandleDrag(handleEl, isStart) {
         targetSec = Math.max(targetSec, curStart + 1);
         document.getElementById('inputEnd').value = formatTime(targetSec);
       }
+      lastDraggedSec = targetSec;
       updatePreviewRangeUI(targetSec);
-      if (previewPlayerReady && previewPlayer && typeof previewPlayer.seekTo === 'function') {
-        previewPlayer.seekTo(targetSec, true);
-      }
     };
 
     const onUp = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      if (lastDraggedSec !== null && previewPlayerReady && previewPlayer && typeof previewPlayer.seekTo === 'function') {
+        previewPlayer.seekTo(lastDraggedSec, true);
+      }
     };
 
     window.addEventListener('pointermove', onMove);
