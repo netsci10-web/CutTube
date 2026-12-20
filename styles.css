@@ -1238,6 +1238,16 @@ body.app-fullscreen-fallback .layout {
   min-width: 0;
 }
 
+.segment-thumb {
+  width: 64px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: #0f172a;
+  flex-shrink: 0;
+}
+
 .segment-title {
   font-weight: 600;
   font-size: 0.88rem;

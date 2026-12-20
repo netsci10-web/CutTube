@@ -1,4 +1,4 @@
-const APP_VERSION = '1.0.4';
+const APP_VERSION = '1.1.0';
 const FILE_SCHEMA_VERSION = 2;
 const GITHUB_VERSION_URL = 'https://raw.githubusercontent.com/netsci10-web/TubeCutCut/main/version.json';
 const STORAGE_KEY = 'tube_curator_files_v2';
@@ -1085,8 +1085,10 @@ function renderSegmentListOnly() {
         </div>
       `;
     } else {
+      const thumbUrl = item.videoId ? `https://i.ytimg.com/vi/${encodeURIComponent(item.videoId)}/mqdefault.jpg` : '';
       li.innerHTML = `
         <span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span>
+        ${thumbUrl ? `<img class="segment-thumb" src="${thumbUrl}" alt="" loading="lazy" />` : ''}
         <div class="segment-info">
           <div class="segment-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
           <div class="segment-meta">
