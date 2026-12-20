@@ -1,4 +1,23 @@
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.2.0';
+const PLAYLIST_VIEW_KEY = 'tube_curator_playlist_view';
+let playlistViewMode = localStorage.getItem(PLAYLIST_VIEW_KEY) === 'list' ? 'list' : 'thumb';
+const VIEW_THUMB_ICON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M4 11h5V5H4v6zm0 7h5v-6H4v6zm6 0h5v-6h-5v6zm6 0h5v-6h-5v6zm-6-7h5V5h-5v6zm6-6v6h5V5h-5z"/></svg>';
+const VIEW_LIST_ICON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>';
+
+function updatePlaylistViewUI() {
+  const listEl = document.getElementById('segmentList');
+  const btn = document.getElementById('togglePlaylistViewBtn');
+  if (listEl) {
+    listEl.classList.toggle('view-list', playlistViewMode === 'list');
+    listEl.classList.toggle('view-thumb', playlistViewMode === 'thumb');
+  }
+  if (btn) {
+    const isThumb = playlistViewMode === 'thumb';
+    btn.innerHTML = isThumb ? VIEW_THUMB_ICON_SVG : VIEW_LIST_ICON_SVG;
+    btn.title = isThumb ? '보기 전환: 썸네일형 (클릭하여 리스트형)' : '보기 전환: 리스트형 (클릭하여 썸네일형)';
+    btn.setAttribute('aria-label', btn.title);
+  }
+}
 const FILE_SCHEMA_VERSION = 2;
 const GITHUB_VERSION_URL = 'https://raw.githubusercontent.com/netsci10-web/TubeCutCut/main/version.json';
 const STORAGE_KEY = 'tube_curator_files_v2';
@@ -1046,6 +1065,7 @@ function renderSegmentListOnly() {
   const listEl = document.getElementById('segmentList');
   if (!listEl) return;
   listEl.classList.toggle('playlist-edit-mode', playlistEditMode);
+  updatePlaylistViewUI();
   listEl.innerHTML = '';
 
   const editBtn = document.getElementById('togglePlaylistEditModeBtn');
@@ -2673,6 +2693,14 @@ applyUpdateBtn?.addEventListener('click', async () => {
     applyUpdateBtn.disabled = false;
     applyUpdateBtn.textContent = '지금 업데이트';
   }
+});
+
+document.getElementById('togglePlaylistViewBtn')?.addEventListener('click', () => {
+  playlistViewMode = playlistViewMode === 'thumb' ? 'list' : 'thumb';
+  try {
+    localStorage.setItem(PLAYLIST_VIEW_KEY, playlistViewMode);
+  } catch (e) {}
+  updatePlaylistViewUI();
 });
 
 setTimeout(() => checkForGitHubUpdates(true), 2500);

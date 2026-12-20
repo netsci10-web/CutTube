@@ -1248,6 +1248,10 @@ body.app-fullscreen-fallback .layout {
   flex-shrink: 0;
 }
 
+.segment-list.view-list .segment-thumb {
+  display: none;
+}
+
 .segment-title {
   font-weight: 600;
   font-size: 0.88rem;
