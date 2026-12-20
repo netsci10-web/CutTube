@@ -1,4 +1,6 @@
-const APP_VERSION = '1.9.8';
+const APP_VERSION = '1.9.9';
+const VIDEO_SOURCE_SVG = '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>';
+const IMAGE_SOURCE_SVG = '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>';
 
 function insertSegmentAfterSelection(newItem) {
   if (Number.isInteger(currentIndex) && currentIndex >= 0 && currentIndex < lesson.segments.length) {
@@ -1408,7 +1410,7 @@ function renderSegmentListOnly() {
       const desc = dur > 0 ? `🖼 그림 • ${formatTime(dur)}` : '🖼 그림 • 수동 진행';
       li.innerHTML = `
         <span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span>
-        ${item.imageSrc ? `<div class="segment-thumb-wrap"><img class="segment-thumb" src="${escapeHtml(item.imageSrc)}" alt="" loading="lazy" /></div>` : ''}
+        ${item.imageSrc ? `<div class="segment-thumb-wrap"><img class="segment-thumb" src="${escapeHtml(item.imageSrc)}" alt="" loading="lazy" /><span class="segment-source-badge is-image" title="그림 자료" aria-label="그림 자료">${IMAGE_SOURCE_SVG}</span></div>` : ''}
         <div class="segment-info">
           <div class="segment-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
           <div class="segment-meta"><span>${desc}</span></div>
@@ -1424,7 +1426,7 @@ function renderSegmentListOnly() {
       const hasCustomThumb = item.thumbTime !== null && item.thumbTime !== undefined && item.thumbTime !== '' && !Number.isNaN(Number(item.thumbTime));
       li.innerHTML = `
         <span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span>
-        ${thumbUrl ? `<div class="segment-thumb-wrap"><img class="segment-thumb" src="${thumbUrl}" alt="" loading="lazy" />${hasCustomThumb ? `<span class="segment-thumb-badge">${formatTime(Number(item.thumbTime))}</span>` : ''}</div>` : ''}
+        ${thumbUrl ? `<div class="segment-thumb-wrap"><img class="segment-thumb" src="${thumbUrl}" alt="" loading="lazy" /><span class="segment-source-badge is-video" title="유튜브 영상" aria-label="유튜브 영상">${VIDEO_SOURCE_SVG}</span>${hasCustomThumb ? `<span class="segment-thumb-badge">${formatTime(Number(item.thumbTime))}</span>` : ''}</div>` : ''}
         <div class="segment-info">
           <div class="segment-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
           <div class="segment-meta">
