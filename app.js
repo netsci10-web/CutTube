@@ -1,4 +1,4 @@
-const APP_VERSION = '1.12.2';
+const APP_VERSION = '1.12.3';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -864,6 +864,16 @@ function startMonitor() {
 
 const LOOP_ICON_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>';
 
+function findNextAutoPlayIndex(fromIdx) {
+  for (let i = fromIdx + 1; i < lesson.segments.length; i += 1) {
+    const s = lesson.segments[i];
+    if (!s) continue;
+    if (isMediaSegment(s) && s.autoPlay === false) continue;
+    return i;
+  }
+  return -1;
+}
+
 function handleSegmentEnd() {
   const currentSeg = lesson.segments[currentIndex];
   if (currentSeg && currentSeg.loop && currentSeg.type !== 'pause' && currentSeg.type !== 'timer') {
@@ -871,8 +881,9 @@ function handleSegmentEnd() {
     return;
   }
   const autoAdvance = document.getElementById('autoAdvanceToggle').checked;
-  if (autoAdvance && currentIndex < lesson.segments.length - 1) {
-    playSegment(currentIndex + 1, true);
+  const nextAutoIdx = autoAdvance ? findNextAutoPlayIndex(currentIndex) : -1;
+  if (autoAdvance && nextAutoIdx !== -1) {
+    playSegment(nextAutoIdx, true);
   } else if (player && typeof player.pauseVideo === 'function') {
     player.pauseVideo();
   }
@@ -1384,7 +1395,17 @@ function renderFileList() {
           document.querySelectorAll('.file-group-box.drag-over').forEach((el) => el.classList.remove('drag-over'));
         });
 
-        li.addEventListener('click', (e) => {
+        li.querySelector('.segment-auto-check')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+    li.querySelector('.seg-auto-checkbox')?.addEventListener('change', (e) => {
+      e.stopPropagation();
+      item.autoPlay = Boolean(e.target.checked);
+      saveLesson();
+      renderSegmentListOnly();
+      broadcastState();
+    });
+    li.addEventListener('click', (e) => {
           if (e.target.closest('.btn-edit-file')) {
             e.stopPropagation();
             openEditFileModal(file.id);
@@ -1613,7 +1634,8 @@ function renderSegmentListOnly() {
   lesson.segments.forEach((item, idx) => {
     const isBreak = item.type === 'pause' || item.type === 'timer' || item.type === 'transition';
     const li = document.createElement('li');
-    li.className = `segment-item${idx === currentIndex ? ' active' : ''}${item.type === 'pause' ? ' is-pause' : item.type === 'timer' ? ' is-timer' : item.type === 'transition' ? ' is-transition' : ''}`;
+    const isAutoSkip = isMediaSegment(item) && item.autoPlay === false;
+    li.className = `segment-item${idx === currentIndex ? ' active' : ''}${isAutoSkip ? ' is-auto-skip' : ''}${item.type === 'pause' ? ' is-pause' : item.type === 'timer' ? ' is-timer' : item.type === 'transition' ? ' is-transition' : ''}`;
     li.draggable = playlistEditMode;
 
     if (isBreak) {
@@ -1649,7 +1671,7 @@ function renderSegmentListOnly() {
       const desc = dur > 0 ? `🖼 그림 • ${formatTime(dur)}` : '🖼 그림 • 수동 진행';
       li.innerHTML = `
         <span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span>
-        ${item.imageSrc ? `<div class="segment-thumb-wrap"><img class="segment-thumb" src="${escapeHtml(item.imageSrc)}" alt="" loading="lazy" /><span class="segment-source-badge is-image" title="그림 자료" aria-label="그림 자료">${IMAGE_SOURCE_SVG}</span></div>` : ''}
+        ${item.imageSrc ? `<div class="segment-thumb-wrap"><img class="segment-thumb" src="${escapeHtml(item.imageSrc)}" alt="" loading="lazy" /><span class="segment-source-badge is-image" title="그림 자료" aria-label="그림 자료">${IMAGE_SOURCE_SVG}</span><label class="segment-auto-check" title="자동 연속 재생 포함"><input type="checkbox" class="seg-auto-checkbox" ${item.autoPlay !== false ? 'checked' : ''} /></label></div>` : ''}
         <div class="segment-info">
           <div class="segment-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
           <div class="segment-meta"><span>${desc}</span></div>
@@ -1665,7 +1687,7 @@ function renderSegmentListOnly() {
       const hasCustomThumb = item.thumbTime !== null && item.thumbTime !== undefined && item.thumbTime !== '' && !Number.isNaN(Number(item.thumbTime));
       li.innerHTML = `
         <span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span>
-        ${thumbUrl ? `<div class="segment-thumb-wrap"><img class="segment-thumb" src="${thumbUrl}" alt="" loading="lazy" /><span class="segment-source-badge is-video" title="유튜브 영상" aria-label="유튜브 영상">${VIDEO_SOURCE_SVG}</span>${hasCustomThumb ? `<span class="segment-thumb-badge">${formatTime(Number(item.thumbTime))}</span>` : ''}</div>` : ''}
+        ${thumbUrl ? `<div class="segment-thumb-wrap"><img class="segment-thumb" src="${thumbUrl}" alt="" loading="lazy" /><span class="segment-source-badge is-video" title="유튜브 영상" aria-label="유튜브 영상">${VIDEO_SOURCE_SVG}</span><label class="segment-auto-check" title="자동 연속 재생 포함"><input type="checkbox" class="seg-auto-checkbox" ${item.autoPlay !== false ? 'checked' : ''} /></label>${hasCustomThumb ? `<span class="segment-thumb-badge">${formatTime(Number(item.thumbTime))}</span>` : ''}</div>` : ''}
         <div class="segment-info">
           <div class="segment-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
           <div class="segment-meta">
@@ -1711,6 +1733,16 @@ function renderSegmentListOnly() {
       li.classList.remove('dragging');
       draggedSegIdx = null;
       document.querySelectorAll('.segment-item.drag-over-item').forEach((el) => el.classList.remove('drag-over-item'));
+    });
+    li.querySelector('.segment-auto-check')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+    li.querySelector('.seg-auto-checkbox')?.addEventListener('change', (e) => {
+      e.stopPropagation();
+      item.autoPlay = Boolean(e.target.checked);
+      saveLesson();
+      renderSegmentListOnly();
+      broadcastState();
     });
     li.addEventListener('click', (e) => {
       if (e.target.closest('.btn-play-seg')) {
