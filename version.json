@@ -1,5 +1,5 @@
 {
-  "version": "1.9.2",
+  "version": "1.9.3",
   "schemaVersion": 2,
-  "notes": "삭제 확인 모달을 2단계(삭제 → 최종 삭제)로 재확인하도록 강화"
+  "notes": "메인 화면 YouTube 플레이어 내부 슬라이드바/컨트롤 숨김(controls: 0) 적용"
 }

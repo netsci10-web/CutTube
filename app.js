@@ -1,4 +1,4 @@
-const APP_VERSION = '1.9.2';
+const APP_VERSION = '1.9.3';
 let editingTimerIndex = null;
 
 let confirmResolver = null;
@@ -372,6 +372,10 @@ function createPlayer(startSeconds, autoplay = false) {
     videoId: seg.videoId,
     playerVars: {
       autoplay: autoplay ? 1 : 0,
+      controls: 0,
+      disablekb: 1,
+      fs: 0,
+      iv_load_policy: 3,
       rel: 0,
       modestbranding: 1,
       cc_load_policy: captionsEnabled ? 1 : 0,
