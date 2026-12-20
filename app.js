@@ -1,4 +1,4 @@
-const APP_VERSION = '1.12.3';
+const APP_VERSION = '1.12.4';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -540,10 +540,12 @@ function renderSegmentedTrack() {
   track.innerHTML = '';
 
   lesson.segments.forEach((item, idx) => {
+    if (isMediaSegment(item) && item.autoPlay === false) return;
     const isBreak = item.type === 'pause' || item.type === 'timer' || item.type === 'transition';
     const dur = item.type === 'pause' ? 12 : getItemDuration(item);
     const segEl = document.createElement('div');
     segEl.className = 'seg-track-item';
+    segEl.dataset.segIdx = String(idx);
     if (item.type === 'pause') segEl.classList.add('is-pause');
     if (item.type === 'timer') segEl.classList.add('is-timer');
     if (item.type === 'transition') segEl.classList.add('is-transition');
@@ -688,23 +690,26 @@ function updateProgressDisplay(currentElapsed) {
   let totalDuration = 0;
   let completedBefore = 0;
   lesson.segments.forEach((item, idx) => {
+    if (isMediaSegment(item) && item.autoPlay === false) return;
     const dur = getItemDuration(item);
     totalDuration += dur;
     if (idx < currentIndex) completedBefore += dur;
   });
 
-  const totalElapsed = completedBefore + clampedElapsed;
+  const curIsSkipped = seg && isMediaSegment(seg) && seg.autoPlay === false;
+  const totalElapsed = completedBefore + (curIsSkipped ? 0 : clampedElapsed);
   const totalPct = totalDuration > 0 ? Math.min(100, Math.max(0, (totalElapsed / totalDuration) * 100)) : 0;
 
   const track = document.getElementById('segmentedProgressTrack');
   if (track) {
     const items = track.querySelectorAll('.seg-track-item');
-    items.forEach((el, idx) => {
+    items.forEach((el) => {
+      const segIdx = Number(el.dataset.segIdx);
       const fill = el.querySelector('.seg-track-fill');
       if (!fill) return;
-      if (idx < currentIndex) {
+      if (segIdx < currentIndex) {
         fill.style.width = '100%';
-      } else if (idx === currentIndex) {
+      } else if (segIdx === currentIndex) {
         fill.style.width = `${segPct}%`;
       } else {
         fill.style.width = '0%';
@@ -1403,6 +1408,8 @@ function renderFileList() {
       item.autoPlay = Boolean(e.target.checked);
       saveLesson();
       renderSegmentListOnly();
+      renderSegmentedTrack();
+      updateProgressDisplay(latestElapsed);
       broadcastState();
     });
     li.addEventListener('click', (e) => {
@@ -1742,6 +1749,8 @@ function renderSegmentListOnly() {
       item.autoPlay = Boolean(e.target.checked);
       saveLesson();
       renderSegmentListOnly();
+      renderSegmentedTrack();
+      updateProgressDisplay(latestElapsed);
       broadcastState();
     });
     li.addEventListener('click', (e) => {
