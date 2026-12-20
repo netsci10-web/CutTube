@@ -1,4 +1,4 @@
-const APP_VERSION = '1.7.1';
+const APP_VERSION = '1.7.2';
 let editingImageIndex = null;
 let pendingImageDataUrl = '';
 const TRANSITION_LABELS = {
@@ -844,10 +844,11 @@ function playSegmentAt(index, targetTime, autoplay = true) {
     updateProgressDisplay(0);
     broadcastState();
     if (autoplay && currentIndex < lesson.segments.length - 1) {
+      const nextIdx = currentIndex + 1;
       transitionAdvanceTimer = setTimeout(() => {
         transitionAdvanceTimer = null;
-        playSegment(currentIndex + 1, true);
-      }, dur * 1000);
+        playSegment(nextIdx, true);
+      }, Math.round(dur * 500));
     }
     return;
   }
