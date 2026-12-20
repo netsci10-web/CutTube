@@ -1,4 +1,4 @@
-const APP_VERSION = '1.2.2';
+const APP_VERSION = '1.2.3';
 const PLAYLIST_VIEW_KEY = 'tube_curator_playlist_view';
 let playlistViewMode = localStorage.getItem(PLAYLIST_VIEW_KEY) === 'list' ? 'list' : 'thumb';
 const VIEW_THUMB_ICON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M4 11h5V5H4v6zm0 7h5v-6H4v6zm6 0h5v-6h-5v6zm6 0h5v-6h-5v6zm-6-7h5V5h-5v6zm6-6v6h5V5h-5z"/></svg>';
@@ -828,7 +828,7 @@ function renderFileList() {
     editToggleBtn.title = fileEditMode ? '순서 편집 완료' : '순서 편집';
     editToggleBtn.setAttribute('aria-label', editToggleBtn.title);
     editToggleBtn.className = fileEditMode
-      ? 'btn btn-primary btn-sm btn-order-icon btn-spaced'
+      ? 'btn btn-secondary btn-sm btn-order-icon btn-spaced is-order-active'
       : 'btn btn-secondary btn-sm btn-order-icon btn-spaced';
   }
 
@@ -1073,7 +1073,7 @@ function renderSegmentListOnly() {
     editBtn.title = playlistEditMode ? '순서 편집 완료' : '순서 편집';
     editBtn.setAttribute('aria-label', editBtn.title);
     editBtn.className = playlistEditMode
-      ? 'btn btn-primary btn-sm btn-order-icon'
+      ? 'btn btn-secondary btn-sm btn-order-icon is-order-active'
       : 'btn btn-secondary btn-sm btn-order-icon';
   }
 

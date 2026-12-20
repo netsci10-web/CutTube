@@ -1451,6 +1451,17 @@ body.app-fullscreen-fallback .layout {
   color: #93c5fd;
 }
 
+.btn-order-icon.is-order-active {
+  background: rgba(254, 240, 138, 0.25);
+  border-color: #fde047;
+  color: #fef08a;
+}
+
+.btn-order-icon.is-order-active:hover {
+  background: rgba(254, 240, 138, 0.35);
+  border-color: #facc15;
+}
+
 .note-card,
 .quiz-card {
   background: var(--surface-2);
