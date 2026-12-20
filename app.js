@@ -1,4 +1,13 @@
-const APP_VERSION = '1.9.10';
+const APP_VERSION = '1.9.11';
+
+function isMediaSegment(item) {
+  return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
+}
+
+function countMediaSegments(segments) {
+  if (!Array.isArray(segments)) return 0;
+  return segments.filter(isMediaSegment).length;
+}
 const VIDEO_SOURCE_SVG = '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>';
 const IMAGE_SOURCE_SVG = '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>';
 
@@ -620,9 +629,11 @@ function updateProgressDisplay(currentElapsed) {
     });
   }
 
+  const mediaTotal = countMediaSegments(lesson.segments);
+  const mediaIndex = lesson.segments.slice(0, currentIndex + 1).filter(isMediaSegment).length;
   document.getElementById('totalClock').textContent =
-    lesson.segments.length > 0
-      ? `${formatTime(totalElapsed)} / ${formatTime(totalDuration)} (${Math.round(totalPct)}%) · ${currentIndex + 1}/${lesson.segments.length}구간`
+    mediaTotal > 0
+      ? `${formatTime(totalElapsed)} / ${formatTime(totalDuration)} (${Math.round(totalPct)}%) · ${mediaIndex}/${mediaTotal}구간`
       : '0:00 / 0:00 (0%) · 0/0구간';
   broadcastState();
 }
@@ -1197,7 +1208,7 @@ function renderFileList() {
             <div class="segment-title">${escapeHtml(file.title)}</div>
             <div class="segment-meta">
               <span>${escapeHtml(file.badge || '미분류')}</span>
-              <span>• ${file.segments.length}개 구간</span>
+              <span>• ${countMediaSegments(file.segments)}개 구간</span>
             </div>
           </div>
           <div class="file-actions">
@@ -1552,13 +1563,14 @@ function updateVideoStatusBadge(seg, remainingOverride = null) {
 function renderUI() {
   document.getElementById('lessonBadge').textContent = lesson.badge;
   document.getElementById('lessonTitle').textContent = lesson.title;
-  document.getElementById('segCount').textContent = lesson.segments.length;
+  const mediaCount = countMediaSegments(lesson.segments);
+  document.getElementById('segCount').textContent = mediaCount;
   const plBadge = document.getElementById('playlistFileBadge');
   const plTitle = document.getElementById('playlistFileTitle');
   const plCount = document.getElementById('playlistFileCount');
   if (plBadge) plBadge.textContent = lesson.badge || '일반';
   if (plTitle) plTitle.textContent = lesson.title || '새 강의';
-  if (plCount) plCount.textContent = `${lesson.segments.length}구간`;
+  if (plCount) plCount.textContent = `${mediaCount}구간`;
   renderFileList();
 
   document.getElementById('noteChannelBadge').textContent = lesson.badge || '수업 활용 요약';
