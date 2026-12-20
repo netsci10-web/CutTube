@@ -98,7 +98,7 @@ def extract_youtube_frame(video_id: str, seconds: float) -> dict:
     if shutil.which("node"):
         yt_cmd += ["--js-runtimes", "node"]
     watch_url = f"https://www.youtube.com/watch?v={video_id}"
-    tmp_dir = tempfile.mkdtemp(prefix="tubecutcut_thumb_")
+    tmp_dir = tempfile.mkdtemp(prefix="cuttube_thumb_")
     try:
         out_tmpl = os.path.join(tmp_dir, "clip.%(ext)s")
         dl_proc = subprocess.run(
@@ -322,9 +322,9 @@ if __name__ == "__main__":
         port = server.server_address[1]
 
     url = f"http://localhost:{port}/"
-    print(f"Serving TubeCutCut on {url}")
+    print(f"Serving CutTube on {url}")
     if (getattr(sys, "frozen", False) or "--app" in sys.argv) and "--no-browser" not in sys.argv:
-        print("앱 창 모드로 튜브컷컷을 엽니다. (이 창을 닫으면 서버가 종료됩니다.)")
+        print("앱 창 모드로 컷튜브를 엽니다. (이 창을 닫으면 서버가 종료됩니다.)")
         threading.Timer(0.6, lambda: open_app_window(url)).start()
     try:
         server.serve_forever()
