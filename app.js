@@ -1,4 +1,4 @@
-const APP_VERSION = '1.9.6';
+const APP_VERSION = '1.9.7';
 
 function insertSegmentAfterSelection(newItem) {
   if (Number.isInteger(currentIndex) && currentIndex >= 0 && currentIndex < lesson.segments.length) {
@@ -109,7 +109,7 @@ function normalizeSegmentItem(rawSeg, idx = 0) {
   }
   if (rawType === 'transition') {
     const effect = TRANSITION_LABELS[s.effect] ? s.effect : 'fade';
-    const dur = Math.max(0.3, Math.min(5, Number(s.duration ?? 1) || 1));
+    const dur = Math.max(0.1, Math.min(60, Number(s.duration ?? 1) || 1));
     return {
       id: s.id || `seg-${Date.now()}-${idx}`,
       type: 'transition',
@@ -435,7 +435,7 @@ function getItemDuration(item) {
   if (!item) return 0;
   if (item.type === 'pause') return 0;
   if (item.type === 'timer') return Math.max(1, Number(item.duration) || 5);
-  if (item.type === 'transition') return Math.max(0.3, Math.min(5, Number(item.duration) || 1));
+  if (item.type === 'transition') return Math.max(0.1, Math.min(60, Number(item.duration) || 1));
   if (item.type === 'image') return Math.max(0, Number(item.duration) || 0);
   return Math.max(1, item.end - item.start);
 }
@@ -847,7 +847,7 @@ function getPreviewSrcForSegment(seg) {
 }
 
 function playTransitionEffect(effect, duration, incomingSeg = null) {
-  const dur = Math.max(0.1, Math.min(10, Number(duration) || 1));
+  const dur = Math.max(0.1, Math.min(60, Number(duration) || 1));
   const token = `fx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const incomingSrc = getPreviewSrcForSegment(incomingSeg);
   activeTransitionState = { effect: effect || 'fade', duration: dur, token, incomingSrc };
@@ -3195,7 +3195,7 @@ document.getElementById('cancelTransitionBtn')?.addEventListener('click', () => 
 document.getElementById('transitionForm')?.addEventListener('submit', (e) => {
   e.preventDefault();
   const effect = document.getElementById('inputTransitionEffect').value;
-  const duration = Math.max(0.1, Math.min(10, Math.round((Number(document.getElementById('inputTransitionDuration').value) || 1) * 10) / 10));
+  const duration = Math.max(0.1, Math.min(60, Math.round((Number(document.getElementById('inputTransitionDuration').value) || 1) * 10) / 10));
   const title = TRANSITION_LABELS[effect] || '장면 전환';
   if (editingTransitionIndex !== null && lesson.segments[editingTransitionIndex]) {
     lesson.segments[editingTransitionIndex] = {

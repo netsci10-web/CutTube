@@ -65,7 +65,7 @@ function playRemoteTransition(effect, duration, token, incomingSrc = '') {
     overlay.hidden = true;
     document.body.appendChild(overlay);
   }
-  const dur = Math.max(0.1, Math.min(10, Number(duration) || 1));
+  const dur = Math.max(0.1, Math.min(60, Number(duration) || 1));
   const isSlide = effect === 'slide-left' || effect === 'slide-right';
   const playerWrap = document.getElementById('remotePlayer');
 
