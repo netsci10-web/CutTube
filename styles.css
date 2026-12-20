@@ -922,6 +922,14 @@ body.app-fullscreen-fallback .layout {
   padding: 7px 10px;
 }
 
+.segment-list.view-list .segment-item.is-pause,
+.segment-list.view-list .segment-item.is-timer,
+.segment-list.view-list .segment-item.is-transition {
+  width: 50%;
+  min-width: 210px;
+  max-width: 100%;
+}
+
 .segment-item.is-transition {
   background: rgba(168, 85, 247, 0.16);
   border-left: 3px solid #a855f7;
