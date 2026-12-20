@@ -1,11 +1,17 @@
 import json
 import re
+import sys
+import threading
 import urllib.parse
 import urllib.request
+import webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-ROOT_DIR = Path(__file__).resolve().parent
+if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+    ROOT_DIR = Path(sys._MEIPASS)
+else:
+    ROOT_DIR = Path(__file__).resolve().parent
 COMMAND_QUEUE = []
 LATEST_STATE = {}
 
@@ -142,6 +148,21 @@ class CuratorHandler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    server = ThreadingHTTPServer(("127.0.0.1", 8765), CuratorHandler)
-    print("Serving TubeCurator on http://127.0.0.1:8765")
-    server.serve_forever()
+    port = 8765
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", port), CuratorHandler)
+    except OSError:
+        server = ThreadingHTTPServer(("127.0.0.1", 0), CuratorHandler)
+        port = server.server_address[1]
+
+    url = f"http://127.0.0.1:{port}/"
+    print(f"Serving TubeCutCut on {url}")
+    if getattr(sys, "frozen", False) and "--no-browser" not in sys.argv:
+        print("브라우저에서 튜브컷컷을 엽니다. (이 창을 닫으면 서버가 종료됩니다.)")
+        threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
