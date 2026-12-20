@@ -560,6 +560,18 @@ body.app-fullscreen-fallback .layout {
   text-align: center;
 }
 
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
 .confirm-modal {
   max-width: 380px;
 }
