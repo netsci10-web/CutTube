@@ -1,4 +1,4 @@
-const APP_VERSION = '1.11.4';
+const APP_VERSION = '1.11.5';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -29,7 +29,7 @@ function showConfirmDialog(message) {
   const msgEl = document.getElementById('confirmDialogMessage');
   const okBtn = document.getElementById('confirmOkBtn');
   if (!dlg || !msgEl || !okBtn) {
-    return Promise.resolve(window.confirm(message) && window.confirm('정말로 삭제하시겠습니까? 되돌릴 수 없습니다.'));
+    return Promise.resolve(window.confirm(message));
   }
   confirmStep = 1;
   msgEl.textContent = message;
@@ -45,14 +45,6 @@ function showConfirmDialog(message) {
 }
 
 function handleConfirmOkClick() {
-  const msgEl = document.getElementById('confirmDialogMessage');
-  const okBtn = document.getElementById('confirmOkBtn');
-  if (confirmStep === 1) {
-    confirmStep = 2;
-    if (msgEl) msgEl.textContent = '정말로 삭제하시겠습니까?\n삭제한 항목은 되돌릴 수 없습니다.';
-    if (okBtn) okBtn.textContent = '최종 삭제';
-    return;
-  }
   resolveConfirmDialog(true);
 }
 
