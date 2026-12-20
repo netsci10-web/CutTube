@@ -1,4 +1,5 @@
 const channel = new BroadcastChannel('tube-curator-sync');
+const targetHostId = new URLSearchParams(window.location.search).get('host');
 
 let player = null;
 let playerReady = false;
@@ -42,6 +43,9 @@ function createRemotePlayer(videoId, startSeconds, autoplay, captionsEnabled) {
 }
 
 window.onYouTubeIframeAPIReady = function () {
+  if (pendingState) {
+    syncFromState(pendingState);
+  }
   channel.postMessage({ kind: 'REQUEST_STATE' });
 };
 if (typeof YT !== 'undefined' && typeof YT.Player === 'function') {
@@ -127,6 +131,7 @@ function syncFromState(state) {
 channel.onmessage = (event) => {
   const msg = event.data;
   if (!msg) return;
+  if (targetHostId && msg.hostId && msg.hostId !== targetHostId) return;
   if (msg.kind === 'CLOSE_REMOTE') {
     window.close();
     return;
