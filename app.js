@@ -1,4 +1,4 @@
-const APP_VERSION = '1.9.18';
+const APP_VERSION = '1.9.19';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -866,9 +866,10 @@ function playTransitionEffect(effect, duration, incomingSeg = null) {
   const incomingSrc = getPreviewSrcForSegment(incomingSeg);
   activeTransitionState = { effect: effect || 'fade', duration: dur, token, incomingSrc };
   const isSlide = effect === 'slide-left' || effect === 'slide-right';
+  const isZoom = effect === 'zoom';
   const ytEl = document.getElementById('ytPlayer');
 
-  if (isSlide && ytEl) {
+  if ((isSlide || isZoom) && ytEl) {
     const incoming = document.getElementById('slideIncomingPanel');
     const incomingImg = document.getElementById('slideIncomingImg');
     if (incoming && incomingImg) {
@@ -880,11 +881,15 @@ function playTransitionEffect(effect, duration, incomingSeg = null) {
       ytEl.style.setProperty('--fx-dur', `${dur}s`);
       void incoming.offsetWidth;
       void ytEl.offsetWidth;
-      ytEl.classList.add(`video-fx-${effect}`);
-      incoming.classList.add(`in-${effect}`);
+      if (isSlide) {
+        ytEl.classList.add(`video-fx-${effect}`);
+        incoming.classList.add(`in-${effect}`);
+      } else {
+        incoming.classList.add('in-zoom');
+      }
       setTimeout(() => {
         const curYt = document.getElementById('ytPlayer');
-        if (curYt) curYt.classList.remove('video-fx-slide-left', 'video-fx-slide-right');
+        if (curYt) curYt.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
         incoming.hidden = true;
         incoming.className = 'slide-incoming-panel';
       }, dur * 1000 + 250);
@@ -962,14 +967,14 @@ function playSegmentAt(index, targetTime, autoplay = true) {
       player.pauseVideo();
     }
     const nextSeg = lesson.segments[currentIndex + 1] || null;
-    const isSlide = seg.effect === 'slide-left' || seg.effect === 'slide-right';
+    const isFullDur = seg.effect === 'slide-left' || seg.effect === 'slide-right' || seg.effect === 'zoom';
     const dur = playTransitionEffect(seg.effect || 'fade', seg.duration || 1, nextSeg);
     renderUI();
     updateProgressDisplay(0);
     broadcastState();
     if (autoplay && currentIndex < lesson.segments.length - 1) {
       const nextIdx = currentIndex + 1;
-      const delayMs = isSlide ? Math.round(dur * 1000) : Math.round(dur * 500);
+      const delayMs = isFullDur ? Math.round(dur * 1000) : Math.round(dur * 500);
       transitionAdvanceTimer = setTimeout(() => {
         transitionAdvanceTimer = null;
         playSegment(nextIdx, true);

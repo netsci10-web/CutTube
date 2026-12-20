@@ -67,9 +67,10 @@ function playRemoteTransition(effect, duration, token, incomingSrc = '') {
   }
   const dur = Math.max(0.1, Math.min(60, Number(duration) || 1));
   const isSlide = effect === 'slide-left' || effect === 'slide-right';
+  const isZoom = effect === 'zoom';
   const playerWrap = document.getElementById('remotePlayer');
 
-  if (isSlide && playerWrap) {
+  if ((isSlide || isZoom) && playerWrap) {
     let incoming = document.getElementById('slideIncomingPanel');
     if (!incoming) {
       incoming = document.createElement('div');
@@ -87,10 +88,14 @@ function playRemoteTransition(effect, duration, token, incomingSrc = '') {
     playerWrap.style.setProperty('--fx-dur', `${dur}s`);
     void incoming.offsetWidth;
     void playerWrap.offsetWidth;
-    playerWrap.classList.add(`video-fx-${effect}`);
-    incoming.classList.add(`in-${effect}`);
+    if (isSlide) {
+      playerWrap.classList.add(`video-fx-${effect}`);
+      incoming.classList.add(`in-${effect}`);
+    } else {
+      incoming.classList.add('in-zoom');
+    }
     setTimeout(() => {
-      playerWrap.classList.remove('video-fx-slide-left', 'video-fx-slide-right');
+      playerWrap.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
       incoming.hidden = true;
       incoming.className = 'slide-incoming-panel';
     }, dur * 1000 + 250);

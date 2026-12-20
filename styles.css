@@ -682,6 +682,17 @@ body.app-fullscreen-fallback .layout {
   animation: tcPushInRight var(--fx-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+.slide-incoming-panel.in-zoom {
+  transform-origin: center center;
+  animation: tcZoomIn var(--fx-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes tcZoomIn {
+  0% { transform: scale(0.05); opacity: 0.35; }
+  15% { opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
 .video-fx-slide-left {
   animation: tcPushOutLeft var(--fx-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
