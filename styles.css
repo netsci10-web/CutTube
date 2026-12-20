@@ -1377,17 +1377,9 @@ body.app-fullscreen-fallback .layout {
   text-align: center;
 }
 
-.segment-list.view-thumb .segment-item.is-pause .segment-meta {
-  display: none;
-}
-
+.segment-list.view-thumb .segment-item.is-pause .segment-meta,
 .segment-list.view-thumb .segment-item.is-timer .segment-meta {
-  font-size: 0.66rem;
-  line-height: 1.2;
-  white-space: normal;
-  word-break: keep-all;
-  overflow: visible;
-  text-align: center;
+  display: none;
 }
 
 .segment-list.view-thumb .segment-item.is-pause .file-actions .btn-item-edit,
