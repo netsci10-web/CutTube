@@ -1,4 +1,4 @@
-const APP_VERSION = '1.11.1';
+const APP_VERSION = '1.11.2';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -2200,6 +2200,10 @@ function loadPreviewPlayer(videoId, startSec = 0) {
     videoId,
     playerVars: {
       autoplay: 0,
+      controls: 0,
+      disablekb: 1,
+      fs: 0,
+      iv_load_policy: 3,
       rel: 0,
       modestbranding: 1,
       start: targetSec

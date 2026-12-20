@@ -1,5 +1,5 @@
 {
-  "version": "1.11.1",
+  "version": "1.11.2",
   "schemaVersion": 2,
-  "notes": "구간 추가/편집 미리보기 플레이어 재사용(cueVideoById/seekTo) 및 드래그 종료 시 단일 seekTo로 재생/구간이동 지연 개선"
+  "notes": "구간 추가/편집 미리보기 플레이어에서도 유튜브 내부 컨트롤/슬라이드바 숨김"
 }
