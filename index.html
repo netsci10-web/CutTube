@@ -21,7 +21,7 @@
       <div>
         <div class="brand-title-row">
           <h1>튜브컷컷</h1>
-          <span class="version-badge" id="appVersionBadge">v1.7.2</span>
+          <span class="version-badge" id="appVersionBadge">v1.7.3</span>
         </div>
         <p class="subtitle">여러 유튜버의 핵심 구간을 엮어 만드는 인터랙티브 웹 교재</p>
       </div>
@@ -504,13 +504,29 @@
       </div>
       <label>
         전환 효과 선택
-        <select id="inputTransitionEffect">
-          <option value="fade">페이드 (어두워지며 전환)</option>
-          <option value="flash">화이트 플래시 (밝아지며 전환)</option>
-          <option value="slide-left">슬라이드 왼쪽</option>
-          <option value="slide-right">슬라이드 오른쪽</option>
-          <option value="zoom">줌 인 (확대 전환)</option>
-        </select>
+        <input type="hidden" id="inputTransitionEffect" value="fade" />
+        <div class="transition-picker-grid" id="transitionPickerGrid" role="radiogroup" aria-label="전환 효과 선택">
+          <button type="button" class="transition-choice is-selected" data-effect="fade" title="페이드 (어두워지며 전환)">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><rect x="3" y="5" width="11" height="14" rx="2" opacity="0.45"/><rect x="10" y="5" width="11" height="14" rx="2"/></svg>
+            <span>페이드</span>
+          </button>
+          <button type="button" class="transition-choice" data-effect="flash" title="화이트 플래시 (밝아지며 전환)">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4L12 2z"/></svg>
+            <span>플래시</span>
+          </button>
+          <button type="button" class="transition-choice" data-effect="slide-left" title="슬라이드 왼쪽">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><rect x="11" y="4" width="10" height="16" rx="2" opacity="0.35"/><path d="M14 12l-5-4v2.5H3v3h6V16l5-4z" transform="rotate(180 8.5 12)"/></svg>
+            <span>왼쪽</span>
+          </button>
+          <button type="button" class="transition-choice" data-effect="slide-right" title="슬라이드 오른쪽">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><rect x="3" y="4" width="10" height="16" rx="2" opacity="0.35"/><path d="M21 12l-5-4v2.5h-6v3h6V16l5-4z"/></svg>
+            <span>오른쪽</span>
+          </button>
+          <button type="button" class="transition-choice" data-effect="zoom" title="줌 인 (확대 전환)">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            <span>줌 인</span>
+          </button>
+        </div>
       </label>
       <label>
         전환 시간 (초, 0.3 ~ 5)
@@ -565,7 +581,7 @@
       <div class="settings-card">
         <div class="settings-row">
           <span>현재 앱 버전</span>
-          <strong id="settingsCurrentVersion">v1.7.2</strong>
+          <strong id="settingsCurrentVersion">v1.7.3</strong>
         </div>
         <div class="settings-row">
           <span>파일 호환 스키마</span>

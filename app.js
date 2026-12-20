@@ -1,4 +1,4 @@
-const APP_VERSION = '1.7.2';
+const APP_VERSION = '1.7.3';
 let editingImageIndex = null;
 let pendingImageDataUrl = '';
 const TRANSITION_LABELS = {
@@ -2976,22 +2976,34 @@ applyUpdateBtn?.addEventListener('click', async () => {
 });
 
 const transitionDialog = document.getElementById('transitionDialog');
+function setSelectedTransitionEffect(effect) {
+  const val = TRANSITION_LABELS[effect] ? effect : 'fade';
+  const hiddenInput = document.getElementById('inputTransitionEffect');
+  if (hiddenInput) hiddenInput.value = val;
+  document.querySelectorAll('#transitionPickerGrid .transition-choice').forEach((btn) => {
+    btn.classList.toggle('is-selected', btn.dataset.effect === val);
+  });
+}
+
+document.querySelectorAll('#transitionPickerGrid .transition-choice').forEach((btn) => {
+  btn.addEventListener('click', () => setSelectedTransitionEffect(btn.dataset.effect));
+});
+
 function openTransitionModal(segIdx = null) {
   editingTransitionIndex = segIdx;
   const titleEl = document.getElementById('transitionModalTitle');
   const submitBtn = document.getElementById('submitTransitionBtn');
-  const effectSel = document.getElementById('inputTransitionEffect');
   const durInput = document.getElementById('inputTransitionDuration');
   if (segIdx !== null && lesson.segments[segIdx] && lesson.segments[segIdx].type === 'transition') {
     const seg = lesson.segments[segIdx];
     titleEl.textContent = '장면 전환 편집';
     submitBtn.textContent = '수정 저장';
-    effectSel.value = TRANSITION_LABELS[seg.effect] ? seg.effect : 'fade';
+    setSelectedTransitionEffect(seg.effect);
     durInput.value = String(getItemDuration(seg));
   } else {
     titleEl.textContent = '장면 전환 추가';
     submitBtn.textContent = '추가';
-    effectSel.value = 'fade';
+    setSelectedTransitionEffect('fade');
     durInput.value = '1';
   }
   transitionDialog?.showModal();

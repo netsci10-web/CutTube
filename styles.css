@@ -470,6 +470,41 @@ body.app-fullscreen-fallback .layout {
   display: none;
 }
 
+.transition-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.transition-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.transition-choice:hover {
+  border-color: #facc15;
+  color: var(--text);
+}
+
+.transition-choice.is-selected {
+  border-color: #a855f7;
+  background: rgba(168, 85, 247, 0.24);
+  color: #f3e8ff;
+}
+
 .transition-overlay[hidden] {
   display: none;
 }
