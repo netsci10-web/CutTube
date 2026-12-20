@@ -253,11 +253,13 @@ function broadcastState() {
   const isPlaying = playerReady && player && typeof player.getPlayerState === 'function'
     ? player.getPlayerState() === YT.PlayerState.PLAYING
     : false;
+  const curSeg = lesson.segments[currentIndex];
+  const effectiveElapsed = curSeg && curSeg.type === 'timer' ? waitTimerElapsed : latestElapsed;
   syncChannel.postMessage({
     kind: 'STATE_UPDATE',
     lesson,
     currentIndex,
-    currentElapsed: latestElapsed,
+    currentElapsed: effectiveElapsed,
     isPlaying,
     captionsEnabled,
     blackScreenActive,
@@ -545,6 +547,7 @@ function handlePlayPauseClick() {
     if (waitTimerInterval) {
       stopWaitTimer();
       updatePlayPauseButton(false);
+      broadcastState();
     } else {
       startTimerCountdown(seg);
     }
@@ -597,6 +600,7 @@ function playSegmentAt(index, targetTime, autoplay = true) {
     waitTimerElapsed = 0;
     renderUI();
     updateProgressDisplay(0);
+    broadcastState();
 
     if (seg.type === 'timer' && autoplay) {
       startTimerCountdown(seg);

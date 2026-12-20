@@ -52,7 +52,14 @@ function syncFromState(state) {
   if (blackOverlay) blackOverlay.hidden = !blackScreenActive;
   if (!lesson || !Array.isArray(lesson.segments)) return;
   const seg = lesson.segments[currentIndex];
-  const badge = document.getElementById('videoStatusBadge');
+  let badge = document.getElementById('videoStatusBadge');
+  if (!badge) {
+    badge = document.createElement('div');
+    badge.id = 'videoStatusBadge';
+    badge.className = 'video-status-badge';
+    badge.hidden = true;
+    document.body.appendChild(badge);
+  }
   if (badge) {
     badge.classList.remove('is-pause', 'is-timer');
     if (seg && seg.type === 'pause') {
