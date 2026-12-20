@@ -1339,15 +1339,16 @@ body.app-fullscreen-fallback .layout {
 .preview-controls {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .preview-arrows,
 .preview-set-times {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
 }
 
