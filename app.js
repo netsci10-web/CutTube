@@ -1,4 +1,4 @@
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.3.2';
 const PLAYLIST_VIEW_KEY = 'tube_curator_playlist_view';
 let playlistViewMode = localStorage.getItem(PLAYLIST_VIEW_KEY) === 'list' ? 'list' : 'thumb';
 const VIEW_THUMB_ICON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M4 11h5V5H4v6zm0 7h5v-6H4v6zm6 0h5v-6h-5v6zm6 0h5v-6h-5v6zm-6-7h5V5h-5v6zm6-6v6h5V5h-5z"/></svg>';
@@ -1149,10 +1149,14 @@ function renderSegmentListOnly() {
 
     if (isBreak) {
       const desc = item.type === 'pause' ? '⏸ 일시정지 (수동 진행)' : `⏱ 대기 타이머 • ${formatTime(getItemDuration(item))}`;
+      const displayTitle =
+        item.type === 'pause' && playlistViewMode === 'thumb'
+          ? String(item.title || '').replace(/\s*\(설명\/토론\)\s*/g, '').trim() || '수업 일시정지'
+          : item.title;
       li.innerHTML = `
         <span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span>
         <div class="segment-info">
-          <div class="segment-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
+          <div class="segment-title" title="${escapeHtml(item.title)}">${escapeHtml(displayTitle)}</div>
           <div class="segment-meta"><span>${desc}</span></div>
         </div>
         <div class="file-actions">
@@ -1833,7 +1837,7 @@ document.getElementById('togglePlaylistEditModeBtn').addEventListener('click', (
 });
 
 document.getElementById('addPauseItemBtn').addEventListener('click', () => {
-  const title = prompt('일시정지 구간 제목을 입력하세요:', '수업 일시정지 (설명/토론)');
+  const title = prompt('일시정지 구간 제목을 입력하세요:', '수업 일시정지');
   if (title === null) return;
   lesson.segments.push({
     id: `pause-${Date.now()}`,
@@ -2810,7 +2814,7 @@ document.getElementById('togglePlaylistViewBtn')?.addEventListener('click', () =
   try {
     localStorage.setItem(PLAYLIST_VIEW_KEY, playlistViewMode);
   } catch (e) {}
-  updatePlaylistViewUI();
+  renderSegmentListOnly();
 });
 
 setTimeout(() => checkForGitHubUpdates(true), 2500);
