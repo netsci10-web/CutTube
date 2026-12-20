@@ -487,6 +487,14 @@ body.app-fullscreen-fallback .layout {
   border-radius: 12px;
 }
 
+.nav-divider {
+  width: 1px;
+  height: 26px;
+  margin: 0 6px;
+  background: rgba(148, 163, 184, 0.35);
+  flex-shrink: 0;
+}
+
 .icon-ctrl-btn {
   display: inline-flex;
   align-items: center;

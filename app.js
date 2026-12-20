@@ -1,4 +1,4 @@
-const APP_VERSION = '1.3.3';
+const APP_VERSION = '1.4.0';
 const PLAYLIST_VIEW_KEY = 'tube_curator_playlist_view';
 let playlistViewMode = localStorage.getItem(PLAYLIST_VIEW_KEY) === 'list' ? 'list' : 'thumb';
 const VIEW_THUMB_ICON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M4 11h5V5H4v6zm0 7h5v-6H4v6zm6 0h5v-6h-5v6zm6 0h5v-6h-5v6zm-6-7h5V5h-5v6zm6-6v6h5V5h-5z"/></svg>';
@@ -1367,12 +1367,18 @@ document.querySelectorAll('.tab-btn').forEach((btn) => {
 });
 
 // Navigation buttons
+document.getElementById('firstSegBtn')?.addEventListener('click', () => {
+  if (lesson.segments.length > 0) playSegment(0, true);
+});
 document.getElementById('prevSegBtn').addEventListener('click', () => {
   if (currentIndex > 0) playSegment(currentIndex - 1, true);
 });
 document.getElementById('playPauseBtn').addEventListener('click', handlePlayPauseClick);
 document.getElementById('nextSegBtn').addEventListener('click', () => {
   if (currentIndex < lesson.segments.length - 1) playSegment(currentIndex + 1, true);
+});
+document.getElementById('lastSegBtn')?.addEventListener('click', () => {
+  if (lesson.segments.length > 0) playSegment(lesson.segments.length - 1, true);
 });
 document.getElementById('replaySegBtn').addEventListener('click', () => {
   playSegment(currentIndex, true);
