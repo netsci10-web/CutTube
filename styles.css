@@ -936,9 +936,10 @@ body.app-fullscreen-fallback .layout {
 .segment-list.view-list .segment-item.is-pause,
 .segment-list.view-list .segment-item.is-timer,
 .segment-list.view-list .segment-item.is-transition {
-  width: 50%;
-  min-width: 210px;
+  width: 224px;
+  min-width: 224px;
   max-width: 100%;
+  min-height: 60px;
 }
 
 .segment-item.is-transition {

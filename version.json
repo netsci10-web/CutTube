@@ -1,5 +1,5 @@
 {
-  "version": "1.9.20",
+  "version": "1.9.21",
   "schemaVersion": 2,
-  "notes": "loadVideoById/cueVideoById 플레이어 재사용 및 YouTube preconnect 추가로 영상 시작 속도 개선"
+  "notes": "리스트형 보기에서 전환·일시정지·타이머 박스 크기를 224×60px로 고정"
 }
