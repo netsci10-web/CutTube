@@ -305,6 +305,44 @@ body.app-fullscreen-fallback .layout {
   height: 100%;
 }
 
+.video-status-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 20;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.video-status-badge[hidden] {
+  display: none;
+}
+
+.video-status-badge.is-pause {
+  border-color: rgba(251, 191, 36, 0.75);
+  color: #fef3c7;
+  background: rgba(30, 27, 18, 0.9);
+}
+
+.video-status-badge.is-timer {
+  border-color: rgba(56, 189, 248, 0.75);
+  color: #e0f2fe;
+  background: rgba(12, 29, 44, 0.9);
+  font-variant-numeric: tabular-nums;
+}
+
 .channel-tag {
   flex-shrink: 0;
   font-size: 0.78rem;

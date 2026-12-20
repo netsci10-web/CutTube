@@ -52,6 +52,26 @@ function syncFromState(state) {
   if (blackOverlay) blackOverlay.hidden = !blackScreenActive;
   if (!lesson || !Array.isArray(lesson.segments)) return;
   const seg = lesson.segments[currentIndex];
+  const badge = document.getElementById('videoStatusBadge');
+  if (badge) {
+    badge.classList.remove('is-pause', 'is-timer');
+    if (seg && seg.type === 'pause') {
+      badge.classList.add('is-pause');
+      badge.textContent = '⏸ 일시정지';
+      badge.hidden = false;
+    } else if (seg && seg.type === 'timer') {
+      const dur = Math.max(1, Number(seg.duration) || 5);
+      const rem = Math.max(0, dur - Math.floor(currentElapsed || 0));
+      const m = Math.floor(rem / 60);
+      const s = Math.floor(rem % 60);
+      badge.classList.add('is-timer');
+      badge.textContent = `⏱ ${m}:${String(s).padStart(2, '0')}`;
+      badge.hidden = false;
+    } else {
+      badge.hidden = true;
+      badge.textContent = '';
+    }
+  }
   if (!seg) return;
 
   if (seg.type === 'pause' || seg.type === 'timer' || !seg.videoId) {

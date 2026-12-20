@@ -504,6 +504,7 @@ function handleSegmentEnd() {
 
 function handlePlayPauseClick() {
   const seg = lesson.segments[currentIndex];
+  updateVideoStatusBadge(seg);
   if (seg && seg.type === 'pause') {
     if (currentIndex < lesson.segments.length - 1) {
       playSegment(currentIndex + 1, true);
@@ -530,11 +531,16 @@ function handlePlayPauseClick() {
 function startTimerCountdown(seg) {
   stopWaitTimer();
   const dur = getItemDuration(seg);
+  updateVideoStatusBadge(seg, dur - waitTimerElapsed);
   updatePlayPauseButton(true);
+  broadcastState();
   waitTimerInterval = setInterval(() => {
     waitTimerElapsed += 1;
-    document.getElementById('currentTimeRange').textContent = `남은 대기: ${formatTime(Math.max(0, dur - waitTimerElapsed))}`;
+    const remaining = Math.max(0, dur - waitTimerElapsed);
+    document.getElementById('currentTimeRange').textContent = `남은 대기: ${formatTime(remaining)}`;
+    updateVideoStatusBadge(seg, remaining);
     updateProgressDisplay(waitTimerElapsed);
+    broadcastState();
     if (waitTimerElapsed >= dur) {
       stopWaitTimer();
       handleSegmentEnd();
@@ -1022,6 +1028,28 @@ function formatNoteHtml(raw) {
   return escapeHtml(text).replaceAll('\n', '<br>');
 }
 
+function updateVideoStatusBadge(seg, remainingOverride = null) {
+  const badge = document.getElementById('videoStatusBadge');
+  if (!badge) return;
+  badge.classList.remove('is-pause', 'is-timer');
+  if (seg && seg.type === 'pause') {
+    badge.classList.add('is-pause');
+    badge.textContent = '⏸ 일시정지';
+    badge.hidden = false;
+  } else if (seg && seg.type === 'timer') {
+    const dur = getItemDuration(seg);
+    const rem = remainingOverride !== null
+      ? Math.max(0, remainingOverride)
+      : Math.max(0, dur - waitTimerElapsed);
+    badge.classList.add('is-timer');
+    badge.textContent = `⏱ ${formatTime(rem)}`;
+    badge.hidden = false;
+  } else {
+    badge.hidden = true;
+    badge.textContent = '';
+  }
+}
+
 function renderUI() {
   document.getElementById('lessonBadge').textContent = lesson.badge;
   document.getElementById('lessonTitle').textContent = lesson.title;
@@ -1039,6 +1067,7 @@ function renderUI() {
   document.getElementById('noteBody').innerHTML = formatNoteHtml(lesson.note);
 
   const seg = lesson.segments[currentIndex];
+  updateVideoStatusBadge(seg);
   if (seg && seg.type === 'pause') {
     document.getElementById('currentChannel').textContent = '⏸ 일시정지';
     document.getElementById('currentSegmentTitle').textContent = seg.title;
