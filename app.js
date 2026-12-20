@@ -1,4 +1,4 @@
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 const FILE_SCHEMA_VERSION = 2;
 const GITHUB_VERSION_URL = 'https://raw.githubusercontent.com/netsci10-web/TubeCutCut/main/version.json';
 const STORAGE_KEY = 'tube_curator_files_v2';
@@ -288,9 +288,15 @@ function createPlayer(startSeconds, autoplay = false) {
 }
 
 window.onYouTubeIframeAPIReady = function () {
+  if (player) return;
   const seg = lesson.segments[currentIndex];
-  createPlayer(seg ? seg.start : 0, false);
+  if (seg && seg.type !== 'pause' && seg.type !== 'timer' && seg.videoId) {
+    createPlayer(seg.start || 0, false);
+  }
 };
+if (typeof YT !== 'undefined' && typeof YT.Player === 'function') {
+  window.onYouTubeIframeAPIReady();
+}
 
 function stopWaitTimer() {
   if (waitTimerInterval) {

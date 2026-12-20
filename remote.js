@@ -44,6 +44,9 @@ function createRemotePlayer(videoId, startSeconds, autoplay, captionsEnabled) {
 window.onYouTubeIframeAPIReady = function () {
   channel.postMessage({ kind: 'REQUEST_STATE' });
 };
+if (typeof YT !== 'undefined' && typeof YT.Player === 'function') {
+  window.onYouTubeIframeAPIReady();
+}
 
 function syncFromState(state) {
   pendingState = state;
