@@ -1,4 +1,4 @@
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 const PLAYLIST_VIEW_KEY = 'tube_curator_playlist_view';
 let playlistViewMode = localStorage.getItem(PLAYLIST_VIEW_KEY) === 'list' ? 'list' : 'thumb';
 const VIEW_THUMB_ICON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M4 11h5V5H4v6zm0 7h5v-6H4v6zm6 0h5v-6h-5v6zm6 0h5v-6h-5v6zm-6-7h5V5h-5v6zm6-6v6h5V5h-5z"/></svg>';
@@ -1103,6 +1103,7 @@ function renderSegmentListOnly() {
           ${item.type === 'timer' ? `<button class="btn-item-edit btn-edit-seg" title="타이머 시간 편집" aria-label="타이머 시간 편집">${EDIT_ICON_SVG}</button>` : ''}
           <button class="btn-delete" title="항목 삭제" aria-label="항목 삭제">✕</button>
         </div>
+        <span class="flow-arrow" aria-hidden="true">→</span>
       `;
     } else {
       const thumbUrl = item.videoId ? `https://i.ytimg.com/vi/${encodeURIComponent(item.videoId)}/mqdefault.jpg` : '';
@@ -1121,6 +1122,7 @@ function renderSegmentListOnly() {
           <button class="btn-item-edit btn-edit-seg" title="구간 편집" aria-label="구간 편집">${EDIT_ICON_SVG}</button>
           <button class="btn-delete" title="구간 삭제" aria-label="구간 삭제">✕</button>
         </div>
+        <span class="flow-arrow" aria-hidden="true">→</span>
       `;
     }
 
