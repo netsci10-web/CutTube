@@ -21,7 +21,7 @@
       <div>
         <div class="brand-title-row">
           <h1>튜브컷컷</h1>
-          <span class="version-badge" id="appVersionBadge">v1.9.9</span>
+          <span class="version-badge" id="appVersionBadge">v1.9.10</span>
         </div>
         <p class="subtitle">여러 유튜버의 핵심 구간을 엮어 만드는 인터랙티브 웹 교재</p>
       </div>
@@ -512,7 +512,7 @@
         <input type="text" id="inputTimerTitle" placeholder="예: 대기 타이머" required />
       </label>
       <div class="field-group">
-        <span class="field-label">대기 시간 (초)</span>
+        <span class="field-label">대기 시간 (1 ~ 3600초)</span>
         <div class="transition-dur-row">
           <div class="transition-dur-presets" id="timerDurPresets">
             <button type="button" class="dur-preset-btn" data-dur="1">1</button>
@@ -568,7 +568,7 @@
         </div>
       </div>
       <div class="field-group">
-        <span class="field-label">전환 시간 (초)</span>
+        <span class="field-label">전환 시간 (0.1 ~ 60초)</span>
         <div class="transition-dur-row">
           <div class="transition-dur-presets" id="transitionDurPresets">
             <button type="button" class="dur-preset-btn" data-dur="0.3">0.3</button>
@@ -608,7 +608,7 @@
         <input type="text" id="inputImageUrl" placeholder="https://..." />
       </label>
       <label>
-        표시 시간 (초, 0 = 수동 진행)
+        표시 시간 (0 = 수동 진행, 1 ~ 600초)
         <input type="number" id="inputImageDuration" min="0" max="600" step="1" value="5" />
       </label>
       <div class="image-modal-preview-wrap">
@@ -645,7 +645,7 @@
       <div class="settings-card">
         <div class="settings-row">
           <span>현재 앱 버전</span>
-          <strong id="settingsCurrentVersion">v1.9.9</strong>
+          <strong id="settingsCurrentVersion">v1.9.10</strong>
         </div>
         <div class="settings-row">
           <span>파일 호환 스키마</span>
