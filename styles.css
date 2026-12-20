@@ -987,12 +987,12 @@ body.app-fullscreen-fallback .layout {
 }
 
 .segment-list.view-list .segment-item .file-actions {
-  order: 1;
+  order: 4;
   display: grid;
   grid-template-columns: repeat(2, 26px);
   gap: 3px;
   flex-shrink: 0;
-  margin-right: 2px;
+  margin-left: 4px;
 }
 
 .segment-list.view-list .segment-item .file-actions .btn-item-edit,
@@ -1010,11 +1010,11 @@ body.app-fullscreen-fallback .layout {
 }
 
 .segment-list.view-list .segment-item .segment-thumb-wrap {
-  order: 2;
+  order: 1;
 }
 
 .segment-list.view-list .segment-item .segment-info {
-  order: 3;
+  order: 2;
 }
 
 .segment-list.view-thumb .segment-item .btn-play-seg {
