@@ -1,12 +1,18 @@
-const APP_VERSION = '1.9.1';
+const APP_VERSION = '1.9.2';
 let editingTimerIndex = null;
 
 let confirmResolver = null;
+let confirmStep = 1;
 function showConfirmDialog(message) {
   const dlg = document.getElementById('confirmDialog');
   const msgEl = document.getElementById('confirmDialogMessage');
-  if (!dlg || !msgEl) return Promise.resolve(window.confirm(message));
+  const okBtn = document.getElementById('confirmOkBtn');
+  if (!dlg || !msgEl || !okBtn) {
+    return Promise.resolve(window.confirm(message) && window.confirm('정말로 삭제하시겠습니까? 되돌릴 수 없습니다.'));
+  }
+  confirmStep = 1;
   msgEl.textContent = message;
+  okBtn.textContent = '삭제';
   if (confirmResolver) {
     confirmResolver(false);
     confirmResolver = null;
@@ -17,9 +23,24 @@ function showConfirmDialog(message) {
   });
 }
 
+function handleConfirmOkClick() {
+  const msgEl = document.getElementById('confirmDialogMessage');
+  const okBtn = document.getElementById('confirmOkBtn');
+  if (confirmStep === 1) {
+    confirmStep = 2;
+    if (msgEl) msgEl.textContent = '정말로 삭제하시겠습니까?\n삭제한 항목은 되돌릴 수 없습니다.';
+    if (okBtn) okBtn.textContent = '최종 삭제';
+    return;
+  }
+  resolveConfirmDialog(true);
+}
+
 function resolveConfirmDialog(result) {
   const dlg = document.getElementById('confirmDialog');
   if (dlg && dlg.open) dlg.close();
+  confirmStep = 1;
+  const okBtn = document.getElementById('confirmOkBtn');
+  if (okBtn) okBtn.textContent = '삭제';
   if (confirmResolver) {
     const r = confirmResolver;
     confirmResolver = null;
@@ -3301,7 +3322,7 @@ document.getElementById('togglePlaylistViewBtn')?.addEventListener('click', () =
   renderSegmentListOnly();
 });
 
-document.getElementById('confirmOkBtn')?.addEventListener('click', () => resolveConfirmDialog(true));
+document.getElementById('confirmOkBtn')?.addEventListener('click', handleConfirmOkClick);
 document.getElementById('confirmCancelBtn')?.addEventListener('click', () => resolveConfirmDialog(false));
 document.getElementById('closeConfirmBtn')?.addEventListener('click', () => resolveConfirmDialog(false));
 document.getElementById('confirmDialog')?.addEventListener('cancel', (e) => {
