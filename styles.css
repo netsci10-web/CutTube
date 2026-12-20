@@ -420,6 +420,73 @@ body.app-fullscreen-fallback .layout {
   height: 100%;
 }
 
+.transition-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.transition-overlay[hidden] {
+  display: none;
+}
+
+.transition-overlay.fx-fade {
+  background: #000;
+  animation: tcFade var(--fx-dur, 1s) ease-in-out forwards;
+}
+
+.transition-overlay.fx-flash {
+  background: #fff;
+  animation: tcFlash var(--fx-dur, 1s) ease-in-out forwards;
+}
+
+.transition-overlay.fx-slide-left {
+  background: linear-gradient(90deg, #0f172a 0%, #3b82f6 50%, #0f172a 100%);
+  animation: tcSlideLeft var(--fx-dur, 1s) cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.transition-overlay.fx-slide-right {
+  background: linear-gradient(90deg, #0f172a 0%, #8b5cf6 50%, #0f172a 100%);
+  animation: tcSlideRight var(--fx-dur, 1s) cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.transition-overlay.fx-zoom {
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.2) 0%, #020617 70%);
+  animation: tcZoom var(--fx-dur, 1s) ease-in-out forwards;
+}
+
+@keyframes tcFade {
+  0% { opacity: 0; }
+  45%, 55% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes tcFlash {
+  0% { opacity: 0; }
+  35%, 50% { opacity: 0.96; }
+  100% { opacity: 0; }
+}
+
+@keyframes tcSlideLeft {
+  0% { opacity: 1; transform: translateX(100%); }
+  50% { opacity: 1; transform: translateX(0); }
+  100% { opacity: 1; transform: translateX(-100%); }
+}
+
+@keyframes tcSlideRight {
+  0% { opacity: 1; transform: translateX(-100%); }
+  50% { opacity: 1; transform: translateX(0); }
+  100% { opacity: 1; transform: translateX(100%); }
+}
+
+@keyframes tcZoom {
+  0% { opacity: 0; transform: scale(0.3); }
+  50% { opacity: 1; transform: scale(1.25); }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+
 .video-status-badge {
   position: absolute;
   top: 14px;
@@ -618,10 +685,21 @@ body.app-fullscreen-fallback .layout {
 }
 
 .segment-item.is-pause,
-.segment-item.is-timer {
+.segment-item.is-timer,
+.segment-item.is-transition {
   width: 80%;
   margin: 0 auto;
   padding: 7px 10px;
+}
+
+.segment-item.is-transition {
+  background: rgba(168, 85, 247, 0.16);
+  border-left: 3px solid #a855f7;
+}
+
+.segment-item.is-transition.active {
+  background: rgba(168, 85, 247, 0.3);
+  border-color: #a855f7;
 }
 
 .segment-item.is-pause {
@@ -1359,7 +1437,8 @@ body.app-fullscreen-fallback .layout {
 }
 
 .segment-list.view-thumb .segment-item.is-pause,
-.segment-list.view-thumb .segment-item.is-timer {
+.segment-list.view-thumb .segment-item.is-timer,
+.segment-list.view-thumb .segment-item.is-transition {
   width: 97px;
   min-height: 97px;
   align-self: center;
@@ -1374,8 +1453,13 @@ body.app-fullscreen-fallback .layout {
   border-top-color: #38bdf8;
 }
 
+.segment-list.view-thumb .segment-item.is-transition {
+  border-top-color: #a855f7;
+}
+
 .segment-list.view-thumb .segment-item.is-pause .segment-info,
-.segment-list.view-thumb .segment-item.is-timer .segment-info {
+.segment-list.view-thumb .segment-item.is-timer .segment-info,
+.segment-list.view-thumb .segment-item.is-transition .segment-info {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1383,7 +1467,8 @@ body.app-fullscreen-fallback .layout {
 }
 
 .segment-list.view-thumb .segment-item.is-pause .segment-title,
-.segment-list.view-thumb .segment-item.is-timer .segment-title {
+.segment-list.view-thumb .segment-item.is-timer .segment-title,
+.segment-list.view-thumb .segment-item.is-transition .segment-title {
   font-size: 0.72rem;
   line-height: 1.25;
   white-space: normal;
@@ -1394,14 +1479,17 @@ body.app-fullscreen-fallback .layout {
 }
 
 .segment-list.view-thumb .segment-item.is-pause .segment-meta,
-.segment-list.view-thumb .segment-item.is-timer .segment-meta {
+.segment-list.view-thumb .segment-item.is-timer .segment-meta,
+.segment-list.view-thumb .segment-item.is-transition .segment-meta {
   display: none;
 }
 
 .segment-list.view-thumb .segment-item.is-pause .file-actions .btn-item-edit,
 .segment-list.view-thumb .segment-item.is-pause .file-actions .btn-delete,
 .segment-list.view-thumb .segment-item.is-timer .file-actions .btn-item-edit,
-.segment-list.view-thumb .segment-item.is-timer .file-actions .btn-delete {
+.segment-list.view-thumb .segment-item.is-timer .file-actions .btn-delete,
+.segment-list.view-thumb .segment-item.is-transition .file-actions .btn-item-edit,
+.segment-list.view-thumb .segment-item.is-transition .file-actions .btn-delete {
   padding: 3px 5px;
   font-size: 0.72rem;
 }

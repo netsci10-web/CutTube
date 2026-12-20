@@ -52,9 +52,37 @@ if (typeof YT !== 'undefined' && typeof YT.Player === 'function') {
   window.onYouTubeIframeAPIReady();
 }
 
+let lastTransitionToken = null;
+
+function playRemoteTransition(effect, duration, token) {
+  if (!token || token === lastTransitionToken) return;
+  lastTransitionToken = token;
+  let overlay = document.getElementById('transitionOverlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'transitionOverlay';
+    overlay.className = 'transition-overlay';
+    overlay.hidden = true;
+    document.body.appendChild(overlay);
+  }
+  const dur = Math.max(0.3, Math.min(5, Number(duration) || 1));
+  overlay.className = 'transition-overlay';
+  overlay.style.setProperty('--fx-dur', `${dur}s`);
+  overlay.hidden = false;
+  void overlay.offsetWidth;
+  overlay.classList.add(`fx-${effect || 'fade'}`);
+  setTimeout(() => {
+    overlay.hidden = true;
+    overlay.className = 'transition-overlay';
+  }, dur * 1000 + 80);
+}
+
 function syncFromState(state) {
   pendingState = state;
-  const { lesson, currentIndex, currentElapsed, isPlaying, captionsEnabled, blackScreenActive, speedRate } = state;
+  const { lesson, currentIndex, currentElapsed, isPlaying, captionsEnabled, blackScreenActive, speedRate, transitionEffect, transitionDuration, transitionToken } = state;
+  if (transitionToken) {
+    playRemoteTransition(transitionEffect, transitionDuration, transitionToken);
+  }
   const blackOverlay = document.getElementById('blackOverlay');
   if (blackOverlay) blackOverlay.hidden = !blackScreenActive;
   if (!lesson || !Array.isArray(lesson.segments)) return;

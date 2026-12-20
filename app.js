@@ -1,4 +1,14 @@
-const APP_VERSION = '1.5.1';
+const APP_VERSION = '1.6.0';
+const TRANSITION_LABELS = {
+  fade: '페이드',
+  flash: '화이트 플래시',
+  'slide-left': '슬라이드 왼쪽',
+  'slide-right': '슬라이드 오른쪽',
+  zoom: '줌 인'
+};
+let activeTransitionState = { effect: null, duration: 1, token: null };
+let transitionAdvanceTimer = null;
+let editingTransitionIndex = null;
 const PLAYLIST_VIEW_KEY = 'tube_curator_playlist_view';
 let playlistViewMode = localStorage.getItem(PLAYLIST_VIEW_KEY) === 'list' ? 'list' : 'thumb';
 const VIEW_THUMB_ICON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M4 11h5V5H4v6zm0 7h5v-6H4v6zm6 0h5v-6h-5v6zm6 0h5v-6h-5v6zm-6-7h5V5h-5v6zm6-6v6h5V5h-5z"/></svg>';
@@ -26,7 +36,18 @@ const syncChannel = new BroadcastChannel('tube-curator-sync');
 
 function normalizeSegmentItem(rawSeg, idx = 0) {
   const s = rawSeg && typeof rawSeg === 'object' ? rawSeg : {};
-  const rawType = s.type === 'pause' || s.type === 'timer' ? s.type : 'video';
+  const rawType = s.type === 'pause' || s.type === 'timer' || s.type === 'transition' ? s.type : 'video';
+  if (rawType === 'transition') {
+    const effect = TRANSITION_LABELS[s.effect] ? s.effect : 'fade';
+    const dur = Math.max(0.3, Math.min(5, Number(s.duration ?? 1) || 1));
+    return {
+      id: s.id || `seg-${Date.now()}-${idx}`,
+      type: 'transition',
+      effect,
+      duration: Math.round(dur * 10) / 10,
+      title: s.title || s.name || TRANSITION_LABELS[effect]
+    };
+  }
   if (rawType === 'pause') {
     return {
       id: s.id || `seg-${Date.now()}-${idx}`,
@@ -340,6 +361,7 @@ function getItemDuration(item) {
   if (!item) return 0;
   if (item.type === 'pause') return 0;
   if (item.type === 'timer') return Math.max(1, Number(item.duration) || 5);
+  if (item.type === 'transition') return Math.max(0.3, Math.min(5, Number(item.duration) || 1));
   return Math.max(1, item.end - item.start);
 }
 
@@ -349,12 +371,13 @@ function renderSegmentedTrack() {
   track.innerHTML = '';
 
   lesson.segments.forEach((item, idx) => {
-    const isBreak = item.type === 'pause' || item.type === 'timer';
+    const isBreak = item.type === 'pause' || item.type === 'timer' || item.type === 'transition';
     const dur = item.type === 'pause' ? 12 : getItemDuration(item);
     const segEl = document.createElement('div');
     segEl.className = 'seg-track-item';
     if (item.type === 'pause') segEl.classList.add('is-pause');
     if (item.type === 'timer') segEl.classList.add('is-timer');
+    if (item.type === 'transition') segEl.classList.add('is-transition');
     if (idx < currentIndex) segEl.classList.add('done');
     if (idx === currentIndex) segEl.classList.add('active');
     segEl.style.flex = String(dur);
@@ -401,7 +424,10 @@ function broadcastState() {
     captionsEnabled,
     blackScreenActive,
     speedRate: SPEED_OPTIONS[speedIndex],
-    qualityLabel: QUALITY_OPTIONS[qualityIndex].label
+    qualityLabel: QUALITY_OPTIONS[qualityIndex].label,
+    transitionEffect: activeTransitionState.effect,
+    transitionDuration: activeTransitionState.duration,
+    transitionToken: activeTransitionState.token
   });
 }
 
@@ -731,11 +757,51 @@ function playSegment(index, autoplay = true) {
   playSegmentAt(index, seg.start || 0, autoplay);
 }
 
+function playTransitionEffect(effect, duration) {
+  const dur = Math.max(0.3, Math.min(5, Number(duration) || 1));
+  const token = `fx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  activeTransitionState = { effect: effect || 'fade', duration: dur, token };
+  const overlay = document.getElementById('transitionOverlay');
+  if (overlay) {
+    overlay.className = 'transition-overlay';
+    overlay.style.setProperty('--fx-dur', `${dur}s`);
+    overlay.hidden = false;
+    void overlay.offsetWidth;
+    overlay.classList.add(`fx-${effect || 'fade'}`);
+    setTimeout(() => {
+      overlay.hidden = true;
+      overlay.className = 'transition-overlay';
+    }, dur * 1000 + 80);
+  }
+  return dur;
+}
+
 function playSegmentAt(index, targetTime, autoplay = true) {
   if (index < 0 || index >= lesson.segments.length) return;
   stopWaitTimer();
+  if (transitionAdvanceTimer) {
+    clearTimeout(transitionAdvanceTimer);
+    transitionAdvanceTimer = null;
+  }
   currentIndex = index;
   const seg = lesson.segments[index];
+
+  if (seg.type === 'transition') {
+    if (playerReady && player && typeof player.pauseVideo === 'function') {
+      player.pauseVideo();
+    }
+    const dur = playTransitionEffect(seg.effect || 'fade', seg.duration || 1);
+    renderUI();
+    updateProgressDisplay(0);
+    broadcastState();
+    if (autoplay && currentIndex < lesson.segments.length - 1) {
+      transitionAdvanceTimer = setTimeout(() => {
+        transitionAdvanceTimer = null;
+        playSegment(currentIndex + 1, true);
+      }, dur * 1000);
+    }
+    return;
+  }
 
   if (seg.type === 'pause' || seg.type === 'timer') {
     if (playerReady && player && typeof player.pauseVideo === 'function') {
@@ -1142,19 +1208,26 @@ function renderSegmentListOnly() {
   }
 
   lesson.segments.forEach((item, idx) => {
-    const isBreak = item.type === 'pause' || item.type === 'timer';
+    const isBreak = item.type === 'pause' || item.type === 'timer' || item.type === 'transition';
     const li = document.createElement('li');
-    li.className = `segment-item${idx === currentIndex ? ' active' : ''}${item.type === 'pause' ? ' is-pause' : item.type === 'timer' ? ' is-timer' : ''}`;
+    li.className = `segment-item${idx === currentIndex ? ' active' : ''}${item.type === 'pause' ? ' is-pause' : item.type === 'timer' ? ' is-timer' : item.type === 'transition' ? ' is-transition' : ''}`;
     li.draggable = playlistEditMode;
 
     if (isBreak) {
-      const desc = item.type === 'pause' ? '⏸ 일시정지 (수동 진행)' : `⏱ 대기 타이머 • ${formatTime(getItemDuration(item))}`;
+      const desc =
+        item.type === 'pause'
+          ? '⏸ 일시정지 (수동 진행)'
+          : item.type === 'transition'
+            ? `✨ 장면 전환 • ${getItemDuration(item)}초`
+            : `⏱ 대기 타이머 • ${formatTime(getItemDuration(item))}`;
       const displayTitle =
         item.type === 'pause' && playlistViewMode === 'thumb'
           ? String(item.title || '').replace(/\s*\(설명\/토론\)\s*/g, '').trim() || '수업 일시정지'
           : item.type === 'timer' && playlistViewMode === 'thumb'
             ? `${String(item.title || '대기 타이머').replace(/\s*\(\d+:\d+(?::\d+)?\)\s*/g, '').trim() || '대기 타이머'} ${formatTime(getItemDuration(item))}`
-            : item.title;
+            : item.type === 'transition' && playlistViewMode === 'thumb'
+              ? `${TRANSITION_LABELS[item.effect] || item.title || '전환'} ${getItemDuration(item)}초`
+              : item.title;
       li.innerHTML = `
         <span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span>
         <div class="segment-info">
@@ -1163,6 +1236,7 @@ function renderSegmentListOnly() {
         </div>
         <div class="file-actions">
           ${item.type === 'timer' ? `<button class="btn-item-edit btn-edit-seg" title="타이머 시간 편집" aria-label="타이머 시간 편집">${EDIT_ICON_SVG}</button>` : ''}
+          ${item.type === 'transition' ? `<button class="btn-item-edit btn-edit-seg" title="장면 전환 편집" aria-label="장면 전환 편집">${EDIT_ICON_SVG}</button>` : ''}
           <button class="btn-delete" title="항목 삭제" aria-label="항목 삭제">✕</button>
         </div>
         <span class="flow-arrow" aria-hidden="true">→</span>
@@ -1238,6 +1312,10 @@ function renderSegmentListOnly() {
             renderUI();
             broadcastState();
           }
+          return;
+        }
+        if (item.type === 'transition') {
+          openTransitionModal(idx);
           return;
         }
         openSegmentModal(idx);
@@ -1316,6 +1394,10 @@ function renderUI() {
     document.getElementById('currentChannel').textContent = '⏸ 일시정지';
     document.getElementById('currentSegmentTitle').textContent = seg.title;
     document.getElementById('currentTimeRange').textContent = '다음 구간 버튼을 눌러 진행';
+  } else if (seg && seg.type === 'transition') {
+    document.getElementById('currentChannel').textContent = '✨ 장면 전환';
+    document.getElementById('currentSegmentTitle').textContent = TRANSITION_LABELS[seg.effect] || seg.title;
+    document.getElementById('currentTimeRange').textContent = `전환 시간: ${getItemDuration(seg)}초`;
   } else if (seg && seg.type === 'timer') {
     document.getElementById('currentChannel').textContent = '⏱ 타이머';
     document.getElementById('currentSegmentTitle').textContent = seg.title;
@@ -2815,6 +2897,59 @@ applyUpdateBtn?.addEventListener('click', async () => {
     applyUpdateBtn.disabled = false;
     applyUpdateBtn.textContent = '지금 업데이트';
   }
+});
+
+const transitionDialog = document.getElementById('transitionDialog');
+function openTransitionModal(segIdx = null) {
+  editingTransitionIndex = segIdx;
+  const titleEl = document.getElementById('transitionModalTitle');
+  const submitBtn = document.getElementById('submitTransitionBtn');
+  const effectSel = document.getElementById('inputTransitionEffect');
+  const durInput = document.getElementById('inputTransitionDuration');
+  if (segIdx !== null && lesson.segments[segIdx] && lesson.segments[segIdx].type === 'transition') {
+    const seg = lesson.segments[segIdx];
+    titleEl.textContent = '장면 전환 편집';
+    submitBtn.textContent = '수정 저장';
+    effectSel.value = TRANSITION_LABELS[seg.effect] ? seg.effect : 'fade';
+    durInput.value = String(getItemDuration(seg));
+  } else {
+    titleEl.textContent = '장면 전환 추가';
+    submitBtn.textContent = '추가';
+    effectSel.value = 'fade';
+    durInput.value = '1';
+  }
+  transitionDialog?.showModal();
+}
+
+document.getElementById('addTransitionItemBtn')?.addEventListener('click', () => openTransitionModal(null));
+document.getElementById('closeTransitionBtn')?.addEventListener('click', () => transitionDialog?.close());
+document.getElementById('cancelTransitionBtn')?.addEventListener('click', () => transitionDialog?.close());
+document.getElementById('transitionForm')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const effect = document.getElementById('inputTransitionEffect').value;
+  const duration = Math.max(0.3, Math.min(5, Math.round((Number(document.getElementById('inputTransitionDuration').value) || 1) * 10) / 10));
+  const title = TRANSITION_LABELS[effect] || '장면 전환';
+  if (editingTransitionIndex !== null && lesson.segments[editingTransitionIndex]) {
+    lesson.segments[editingTransitionIndex] = {
+      ...lesson.segments[editingTransitionIndex],
+      type: 'transition',
+      effect,
+      duration,
+      title
+    };
+  } else {
+    lesson.segments.push({
+      id: `seg-${Date.now()}`,
+      type: 'transition',
+      effect,
+      duration,
+      title
+    });
+  }
+  saveLesson();
+  transitionDialog?.close();
+  renderUI();
+  broadcastState();
 });
 
 document.getElementById('togglePlaylistViewBtn')?.addEventListener('click', () => {
