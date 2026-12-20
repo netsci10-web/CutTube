@@ -21,7 +21,7 @@
       <div>
         <div class="brand-title-row">
           <h1>튜브컷컷</h1>
-          <span class="version-badge" id="appVersionBadge">v1.7.0</span>
+          <span class="version-badge" id="appVersionBadge">v1.7.1</span>
         </div>
         <p class="subtitle">여러 유튜버의 핵심 구간을 엮어 만드는 인터랙티브 웹 교재</p>
       </div>
@@ -166,10 +166,6 @@
           <span class="time-badge" id="playlistFileCount">0구간</span>
         </div>
         <div class="panel-toolbar">
-          <label class="toggle-wrap" title="구간이 끝나면 다음 유튜버 구간으로 자동 이동합니다">
-            <input type="checkbox" id="autoAdvanceToggle" checked />
-            <span>자동 연속 재생</span>
-          </label>
           <div class="file-actions">
             <button id="togglePlaylistViewBtn" class="btn btn-secondary btn-sm btn-order-icon" title="보기 전환: 썸네일형 (클릭하여 리스트형)" aria-label="재생목록 보기 방식 전환">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M4 11h5V5H4v6zm0 7h5v-6H4v6zm6 0h5v-6h-5v6zm6 0h5v-6h-5v6zm-6-7h5V5h-5v6zm6-6v6h5V5h-5z"/></svg>
@@ -193,6 +189,10 @@
               <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M3 15h18v-2H3v2zm0 4h18v-2H3v2zm0-8h18V9H3v2zm0-6v2h18V5H3z"/></svg>
             </button>
           </div>
+          <label class="toggle-wrap" title="구간이 끝나면 다음 유튜버 구간으로 자동 이동합니다">
+            <input type="checkbox" id="autoAdvanceToggle" checked />
+            <span>자동 연속 재생</span>
+          </label>
         </div>
         <ul class="segment-list" id="segmentList"></ul>
       </div>
@@ -565,7 +565,7 @@
       <div class="settings-card">
         <div class="settings-row">
           <span>현재 앱 버전</span>
-          <strong id="settingsCurrentVersion">v1.7.0</strong>
+          <strong id="settingsCurrentVersion">v1.7.1</strong>
         </div>
         <div class="settings-row">
           <span>파일 호환 스키마</span>
