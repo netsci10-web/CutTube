@@ -1,4 +1,4 @@
-const APP_VERSION = '1.12.0';
+const APP_VERSION = '1.12.1';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -828,6 +828,7 @@ function toggleCaptions() {
 }
 
 const PLAY_ICON_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+const PLAY_SM_ICON_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
 const PAUSE_ICON_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
 
 function updatePlayPauseButton(isPlaying) {
@@ -1673,6 +1674,7 @@ function renderSegmentListOnly() {
           </div>
         </div>
         <div class="file-actions">
+          <button class="btn-item-edit btn-play-seg" title="이 구간 재생" aria-label="이 구간 재생">${PLAY_SM_ICON_SVG}</button>
           <button class="btn-item-edit btn-loop-seg${item.loop ? ' is-active' : ''}" title="${item.loop ? '구간 반복 재생: 켜짐' : '구간 반복 재생: 꺼짐'}" aria-label="구간 반복 재생">${LOOP_ICON_SVG}</button>
           <button class="btn-item-edit btn-edit-seg" title="구간 편집" aria-label="구간 편집">${EDIT_ICON_SVG}</button>
           <button class="btn-delete" title="구간 삭제" aria-label="구간 삭제">✕</button>
@@ -1711,6 +1713,11 @@ function renderSegmentListOnly() {
       document.querySelectorAll('.segment-item.drag-over-item').forEach((el) => el.classList.remove('drag-over-item'));
     });
     li.addEventListener('click', (e) => {
+      if (e.target.closest('.btn-play-seg')) {
+        e.stopPropagation();
+        playSegment(idx, true);
+        return;
+      }
       if (e.target.closest('.btn-loop-seg')) {
         e.stopPropagation();
         item.loop = !item.loop;

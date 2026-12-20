@@ -986,6 +986,41 @@ body.app-fullscreen-fallback .layout {
   border-color: #a855f7;
 }
 
+.segment-list.view-list .segment-item .file-actions {
+  order: 1;
+  display: grid;
+  grid-template-columns: repeat(2, 26px);
+  gap: 3px;
+  flex-shrink: 0;
+  margin-right: 2px;
+}
+
+.segment-list.view-list .segment-item .file-actions .btn-item-edit,
+.segment-list.view-list .segment-item .file-actions .btn-delete {
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.segment-list.view-list .segment-item .drag-handle {
+  order: 0;
+}
+
+.segment-list.view-list .segment-item .segment-thumb-wrap {
+  order: 2;
+}
+
+.segment-list.view-list .segment-item .segment-info {
+  order: 3;
+}
+
+.segment-list.view-thumb .segment-item .btn-play-seg {
+  display: none;
+}
+
 .segment-list.view-list .segment-item.is-pause .segment-info,
 .segment-list.view-list .segment-item.is-timer .segment-info,
 .segment-list.view-list .segment-item.is-transition .segment-info {
