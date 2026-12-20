@@ -1,4 +1,4 @@
-const APP_VERSION = '1.9.7';
+const APP_VERSION = '1.9.8';
 
 function insertSegmentAfterSelection(newItem) {
   if (Number.isInteger(currentIndex) && currentIndex >= 0 && currentIndex < lesson.segments.length) {
@@ -582,9 +582,10 @@ syncChannel.onmessage = (event) => {
 };
 
 function updateProgressDisplay(currentElapsed) {
+  const safeElapsed = Number.isFinite(Number(currentElapsed)) ? Number(currentElapsed) : 0;
   const seg = lesson.segments[currentIndex];
   const segTotal = seg ? Math.max(1, getItemDuration(seg)) : 1;
-  const clampedElapsed = seg && seg.type === 'pause' ? 0 : Math.min(segTotal, Math.max(0, currentElapsed));
+  const clampedElapsed = seg && seg.type === 'pause' ? 0 : Math.min(segTotal, Math.max(0, safeElapsed));
   const segPct = seg && seg.type === 'pause'
     ? 100
     : Math.min(100, Math.max(0, (clampedElapsed / segTotal) * 100));
@@ -746,7 +747,7 @@ function startMonitor() {
   monitorTimer = setInterval(() => {
     if (!playerReady || !player || typeof player.getCurrentTime !== 'function') return;
     const seg = lesson.segments[currentIndex];
-    if (!seg || seg.type === 'pause' || seg.type === 'timer') return;
+    if (!seg || seg.type === 'pause' || seg.type === 'timer' || seg.type === 'transition' || seg.type === 'image') return;
 
     const now = player.getCurrentTime();
     const elapsed = Math.max(0, now - seg.start);
