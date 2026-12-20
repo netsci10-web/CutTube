@@ -1,4 +1,4 @@
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.1';
 const FILE_SCHEMA_VERSION = 2;
 const GITHUB_VERSION_URL = 'https://raw.githubusercontent.com/netsci10-web/TubeCutCut/main/version.json';
 const STORAGE_KEY = 'tube_curator_files_v2';
@@ -1303,14 +1303,23 @@ document.getElementById('qualityBtn').addEventListener('click', () => {
 
 const REMOTE_BOUNDS_KEY = 'tube_curator_remote_bounds';
 
-document.getElementById('openRemoteBtn').addEventListener('click', async () => {
-  if ((remoteWindowRef && !remoteWindowRef.closed) || remoteOpenState) {
+function closeRemoteScreen() {
+  try {
     if (remoteWindowRef && !remoteWindowRef.closed) {
       remoteWindowRef.close();
     }
-    syncChannel.postMessage({ kind: 'CLOSE_REMOTE' });
-    remoteWindowRef = null;
-    updateRemoteBtnUI(false);
+  } catch (e) {}
+  syncChannel.postMessage({ kind: 'CLOSE_REMOTE', hostId: SESSION_ID });
+  remoteWindowRef = null;
+  updateRemoteBtnUI(false);
+}
+
+window.addEventListener('beforeunload', closeRemoteScreen);
+window.addEventListener('pagehide', closeRemoteScreen);
+
+document.getElementById('openRemoteBtn').addEventListener('click', async () => {
+  if ((remoteWindowRef && !remoteWindowRef.closed) || remoteOpenState) {
+    closeRemoteScreen();
     return;
   }
 

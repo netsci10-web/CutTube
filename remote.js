@@ -185,6 +185,10 @@ function saveRemoteBounds() {
 restoreRemoteBounds();
 window.addEventListener('resize', saveRemoteBounds);
 setInterval(() => {
+  if (window.opener && window.opener.closed) {
+    window.close();
+    return;
+  }
   saveRemoteBounds();
   channel.postMessage({ kind: 'REMOTE_HEARTBEAT' });
 }, 800);
