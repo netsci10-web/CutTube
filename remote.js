@@ -1,12 +1,25 @@
 const channel = new BroadcastChannel('tube-curator-sync');
 const targetHostId = new URLSearchParams(window.location.search).get('host');
 
+let activeSlot = 'A';
+let players = { A: null, B: null };
+let slotReady = { A: false, B: false };
+let slotVideoId = { A: null, B: null };
+let pendingSwapSlot = null;
 let player = null;
 let playerReady = false;
 let pendingState = null;
 let currentVideoId = null;
 let currentCaptions = null;
 let lastSpeed = 1;
+
+function getRemoteSlotEl(slot) {
+  return document.getElementById(slot === 'B' ? 'remoteSlotB' : 'remoteSlotA');
+}
+
+function getStandbySlot() {
+  return activeSlot === 'A' ? 'B' : 'A';
+}
 
 function applyRemoteCaptions(enabled) {
   currentCaptions = enabled;
@@ -29,15 +42,42 @@ function applyRemoteCaptions(enabled) {
   }
 }
 
-function createRemotePlayer(videoId, startSeconds, autoplay, captionsEnabled) {
-  currentVideoId = videoId;
-  currentCaptions = captionsEnabled;
-  if (player && typeof player.destroy === 'function') {
-    player.destroy();
-    player = null;
+function ensureRemoteSlotPlayer(slot, videoId, startSeconds, autoplay, captionsEnabled) {
+  if (!videoId || typeof YT === 'undefined' || typeof YT.Player !== 'function') return;
+  const startSec = Math.max(0, Math.floor(startSeconds || 0));
+  const existing = players[slot];
+  if (existing && slotReady[slot]) {
+    if (slotVideoId[slot] !== videoId) {
+      slotVideoId[slot] = videoId;
+      if (autoplay && typeof existing.loadVideoById === 'function') {
+        existing.loadVideoById({ videoId, startSeconds: startSec });
+      } else if (typeof existing.cueVideoById === 'function') {
+        existing.cueVideoById({ videoId, startSeconds: startSec });
+      }
+    } else if (typeof existing.seekTo === 'function') {
+      existing.seekTo(startSec, true);
+      if (autoplay && typeof existing.playVideo === 'function') {
+        existing.playVideo();
+      } else if (!autoplay && typeof existing.pauseVideo === 'function') {
+        existing.pauseVideo();
+      }
+    }
+    if (slot === activeSlot) {
+      currentVideoId = videoId;
+      player = existing;
+      playerReady = true;
+      applyRemoteCaptions(captionsEnabled);
+    }
+    return;
   }
-  playerReady = false;
-  player = new YT.Player('remotePlayer', {
+  if (existing && typeof existing.destroy === 'function') {
+    existing.destroy();
+    players[slot] = null;
+  }
+  slotReady[slot] = false;
+  slotVideoId[slot] = videoId;
+  const elemId = slot === 'B' ? 'remotePlayerB' : 'remotePlayerA';
+  const instance = new YT.Player(elemId, {
     videoId,
     playerVars: {
       autoplay: autoplay ? 1 : 0,
@@ -50,17 +90,54 @@ function createRemotePlayer(videoId, startSeconds, autoplay, captionsEnabled) {
       modestbranding: 1,
       cc_load_policy: captionsEnabled ? 1 : 0,
       cc_lang_pref: 'ko',
-      start: Math.floor(startSeconds)
+      start: startSec
     },
     events: {
       onReady: () => {
-        playerReady = true;
-        if (pendingState) {
-          syncFromState(pendingState);
+        slotReady[slot] = true;
+        if (slot === activeSlot) {
+          player = players[slot];
+          playerReady = true;
+          currentVideoId = videoId;
+          currentCaptions = captionsEnabled;
+          if (pendingState) syncFromState(pendingState);
         }
       }
     }
   });
+  players[slot] = instance;
+  if (slot === activeSlot) {
+    player = instance;
+    playerReady = false;
+    currentVideoId = videoId;
+    currentCaptions = captionsEnabled;
+  }
+}
+
+function createRemotePlayer(videoId, startSeconds, autoplay, captionsEnabled) {
+  ensureRemoteSlotPlayer(activeSlot, videoId, startSeconds, autoplay, captionsEnabled);
+}
+
+function swapRemoteSlot(nextSlot) {
+  if (!nextSlot || nextSlot === activeSlot) return;
+  const oldSlot = activeSlot;
+  const oldEl = getRemoteSlotEl(oldSlot);
+  const newEl = getRemoteSlotEl(nextSlot);
+  if (players[oldSlot] && slotReady[oldSlot] && typeof players[oldSlot].pauseVideo === 'function') {
+    try { players[oldSlot].pauseVideo(); } catch (e) {}
+  }
+  activeSlot = nextSlot;
+  player = players[nextSlot];
+  playerReady = slotReady[nextSlot];
+  currentVideoId = slotVideoId[nextSlot];
+  if (oldEl) {
+    oldEl.classList.remove('is-active', 'is-incoming', 'in-zoom', 'in-slide-left', 'in-slide-right', 'video-fx-slide-left', 'video-fx-slide-right');
+  }
+  if (newEl) {
+    newEl.classList.remove('is-incoming', 'in-zoom', 'in-slide-left', 'in-slide-right', 'video-fx-slide-left', 'video-fx-slide-right');
+    newEl.classList.add('is-active');
+  }
+  pendingSwapSlot = null;
 }
 
 window.onYouTubeIframeAPIReady = function () {
@@ -75,7 +152,7 @@ if (typeof YT !== 'undefined' && typeof YT.Player === 'function') {
 
 let lastTransitionToken = null;
 
-function playRemoteTransition(effect, duration, token, incomingSrc = '') {
+function playRemoteTransition(effect, duration, token, incomingSrc = '', incomingSeg = null) {
   if (!token || token === lastTransitionToken) return;
   lastTransitionToken = token;
   let overlay = document.getElementById('transitionOverlay');
@@ -89,9 +166,45 @@ function playRemoteTransition(effect, duration, token, incomingSrc = '') {
   const dur = Math.max(0.1, Math.min(60, Number(duration) || 1));
   const isSlide = effect === 'slide-left' || effect === 'slide-right';
   const isZoom = effect === 'zoom';
-  const playerWrap = document.getElementById('remotePlayer');
+  const activeEl = getRemoteSlotEl(activeSlot);
+  const incomingIsVideo = Boolean(
+    incomingSeg &&
+    incomingSeg.type !== 'image' &&
+    incomingSeg.type !== 'pause' &&
+    incomingSeg.type !== 'timer' &&
+    incomingSeg.type !== 'transition' &&
+    incomingSeg.videoId
+  );
 
-  if ((isSlide || isZoom) && playerWrap) {
+  if ((isSlide || isZoom) && incomingIsVideo && activeEl) {
+    const standby = getStandbySlot();
+    const standbyEl = getRemoteSlotEl(standby);
+    ensureRemoteSlotPlayer(standby, incomingSeg.videoId, incomingSeg.start || 0, true, incomingSeg.useCaptions !== false);
+    pendingSwapSlot = standby;
+    if (standbyEl) {
+      standbyEl.classList.remove('is-active', 'is-incoming', 'in-zoom', 'in-slide-left', 'in-slide-right', 'video-fx-slide-left', 'video-fx-slide-right');
+      activeEl.classList.remove('is-incoming', 'in-zoom', 'in-slide-left', 'in-slide-right', 'video-fx-slide-left', 'video-fx-slide-right');
+      standbyEl.style.setProperty('--fx-dur', `${dur}s`);
+      activeEl.style.setProperty('--fx-dur', `${dur}s`);
+      standbyEl.classList.add('is-incoming');
+      void standbyEl.offsetWidth;
+      void activeEl.offsetWidth;
+      if (isSlide) {
+        activeEl.classList.add(`video-fx-${effect}`);
+        standbyEl.classList.add(`in-${effect}`);
+      } else {
+        standbyEl.classList.add('in-zoom');
+      }
+      setTimeout(() => {
+        if (pendingSwapSlot === standby) {
+          swapRemoteSlot(standby);
+        }
+      }, dur * 1000 + 80);
+    }
+    return;
+  }
+
+  if ((isSlide || isZoom) && activeEl) {
     let incoming = document.getElementById('slideIncomingPanel');
     if (!incoming) {
       incoming = document.createElement('div');
@@ -105,18 +218,18 @@ function playRemoteTransition(effect, duration, token, incomingSrc = '') {
     incoming.className = 'slide-incoming-panel';
     incoming.style.setProperty('--fx-dur', `${dur}s`);
     incoming.hidden = false;
-    playerWrap.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
-    playerWrap.style.setProperty('--fx-dur', `${dur}s`);
+    activeEl.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
+    activeEl.style.setProperty('--fx-dur', `${dur}s`);
     void incoming.offsetWidth;
-    void playerWrap.offsetWidth;
+    void activeEl.offsetWidth;
     if (isSlide) {
-      playerWrap.classList.add(`video-fx-${effect}`);
+      activeEl.classList.add(`video-fx-${effect}`);
       incoming.classList.add(`in-${effect}`);
     } else {
       incoming.classList.add('in-zoom');
     }
     setTimeout(() => {
-      playerWrap.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
+      activeEl.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
       incoming.hidden = true;
       incoming.className = 'slide-incoming-panel';
     }, dur * 1000 + 250);
@@ -128,24 +241,18 @@ function playRemoteTransition(effect, duration, token, incomingSrc = '') {
   overlay.hidden = false;
   void overlay.offsetWidth;
   overlay.classList.add(`fx-${effect || 'fade'}`);
-  if (effect === 'zoom' && playerWrap) {
-    playerWrap.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
-    playerWrap.style.setProperty('--fx-dur', `${dur}s`);
-    void playerWrap.offsetWidth;
-    playerWrap.classList.add('video-fx-zoom');
-  }
   setTimeout(() => {
     overlay.hidden = true;
     overlay.className = 'transition-overlay';
-    if (playerWrap) playerWrap.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
   }, dur * 1000 + 80);
 }
 
 function syncFromState(state) {
   pendingState = state;
   const { lesson, currentIndex, currentElapsed, isPlaying, captionsEnabled, blackScreenActive, speedRate, transitionEffect, transitionDuration, transitionToken, transitionIncomingSrc } = state;
+  const nextSegForFx = lesson && Array.isArray(lesson.segments) ? lesson.segments[currentIndex + 1] || null : null;
   if (transitionToken) {
-    playRemoteTransition(transitionEffect, transitionDuration, transitionToken, transitionIncomingSrc || '');
+    playRemoteTransition(transitionEffect, transitionDuration, transitionToken, transitionIncomingSrc || '', nextSegForFx);
   }
   const blackOverlay = document.getElementById('blackOverlay');
   if (blackOverlay) blackOverlay.hidden = !blackScreenActive;
@@ -218,8 +325,13 @@ function syncFromState(state) {
 
   if (!playerReady) return;
 
+  if (pendingSwapSlot && seg.type !== 'transition') {
+    swapRemoteSlot(pendingSwapSlot);
+  }
+
   if (currentVideoId !== seg.videoId) {
     currentVideoId = seg.videoId;
+    slotVideoId[activeSlot] = seg.videoId;
     if (isPlaying && typeof player.loadVideoById === 'function') {
       player.loadVideoById({ videoId: seg.videoId, startSeconds: Math.floor(targetTime) });
       applyRemoteCaptions(captionsEnabled);

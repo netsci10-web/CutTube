@@ -1,4 +1,4 @@
-const APP_VERSION = '1.9.22';
+const APP_VERSION = '1.10.0';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -260,6 +260,11 @@ let previewPlayerReady = false;
 let previewClockTimer = null;
 let previewDuration = 120;
 let playerCaptionsState = true;
+let activeSlot = 'A';
+let players = { A: null, B: null };
+let slotReady = { A: false, B: false };
+let slotVideoId = { A: null, B: null };
+let pendingSwapSlot = null;
 let player = null;
 let playerReady = false;
 let monitorTimer = null;
@@ -380,17 +385,52 @@ function extractVideoId(input) {
   return null;
 }
 
-function createPlayer(startSeconds, autoplay = false) {
-  const seg = lesson.segments[currentIndex];
-  if (!seg) return;
-  if (player && typeof player.destroy === 'function') {
-    player.destroy();
-    player = null;
+function getSlotEl(slot) {
+  return document.getElementById(slot === 'B' ? 'ytSlotB' : 'ytSlotA');
+}
+
+function getStandbySlot() {
+  return activeSlot === 'A' ? 'B' : 'A';
+}
+
+function ensureSlotPlayer(slot, videoId, startSeconds, autoplay = false, captions = captionsEnabled) {
+  if (!videoId || typeof YT === 'undefined' || typeof YT.Player !== 'function') return;
+  const startSec = Math.max(0, Math.floor(startSeconds || 0));
+  const existing = players[slot];
+  if (existing && slotReady[slot]) {
+    if (slotVideoId[slot] !== videoId) {
+      slotVideoId[slot] = videoId;
+      if (autoplay && typeof existing.loadVideoById === 'function') {
+        existing.loadVideoById({ videoId, startSeconds: startSec });
+      } else if (typeof existing.cueVideoById === 'function') {
+        existing.cueVideoById({ videoId, startSeconds: startSec });
+      }
+    } else if (typeof existing.seekTo === 'function') {
+      existing.seekTo(startSec, true);
+      if (autoplay && typeof existing.playVideo === 'function') {
+        existing.playVideo();
+      } else if (!autoplay && typeof existing.pauseVideo === 'function') {
+        existing.pauseVideo();
+      }
+    }
+    if (slot === activeSlot) {
+      player = existing;
+      playerReady = true;
+      applyCaptionsModule();
+      applyPlaybackSettings();
+      startMonitor();
+    }
+    return;
   }
-  playerReady = false;
-  playerCaptionsState = captionsEnabled;
-  player = new YT.Player('ytPlayer', {
-    videoId: seg.videoId,
+  if (existing && typeof existing.destroy === 'function') {
+    existing.destroy();
+    players[slot] = null;
+  }
+  slotReady[slot] = false;
+  slotVideoId[slot] = videoId;
+  const elemId = slot === 'B' ? 'ytPlayerB' : 'ytPlayerA';
+  const instance = new YT.Player(elemId, {
+    videoId,
     playerVars: {
       autoplay: autoplay ? 1 : 0,
       controls: 0,
@@ -399,18 +439,24 @@ function createPlayer(startSeconds, autoplay = false) {
       iv_load_policy: 3,
       rel: 0,
       modestbranding: 1,
-      cc_load_policy: captionsEnabled ? 1 : 0,
+      cc_load_policy: captions ? 1 : 0,
       cc_lang_pref: 'ko',
-      start: Math.floor(startSeconds)
+      start: startSec
     },
     events: {
       onReady: () => {
-        playerReady = true;
-        applyCaptionsModule();
-        applyPlaybackSettings();
-        startMonitor();
+        slotReady[slot] = true;
+        if (slot === activeSlot) {
+          player = players[slot];
+          playerReady = true;
+          playerCaptionsState = captionsEnabled;
+          applyCaptionsModule();
+          applyPlaybackSettings();
+          startMonitor();
+        }
       },
       onStateChange: (event) => {
+        if (slot !== activeSlot) return;
         updatePlayPauseButton(event.data === YT.PlayerState.PLAYING);
         if (event.data === YT.PlayerState.PLAYING) {
           applyCaptionsModule();
@@ -422,6 +468,51 @@ function createPlayer(startSeconds, autoplay = false) {
       }
     }
   });
+  players[slot] = instance;
+  if (slot === activeSlot) {
+    player = instance;
+    playerReady = false;
+    playerCaptionsState = captionsEnabled;
+  }
+}
+
+function createPlayer(startSeconds, autoplay = false) {
+  const seg = lesson.segments[currentIndex];
+  if (!seg || !seg.videoId) return;
+  playerCaptionsState = captionsEnabled;
+  ensureSlotPlayer(activeSlot, seg.videoId, startSeconds, autoplay, captionsEnabled);
+}
+
+function swapActiveSlot(nextSlot) {
+  if (!nextSlot || nextSlot === activeSlot) return;
+  const oldSlot = activeSlot;
+  const oldEl = getSlotEl(oldSlot);
+  const newEl = getSlotEl(nextSlot);
+  if (players[oldSlot] && slotReady[oldSlot] && typeof players[oldSlot].pauseVideo === 'function') {
+    try { players[oldSlot].pauseVideo(); } catch (e) {}
+  }
+  activeSlot = nextSlot;
+  player = players[nextSlot];
+  playerReady = slotReady[nextSlot];
+  if (oldEl) {
+    oldEl.classList.remove('is-active', 'is-incoming', 'in-zoom', 'in-slide-left', 'in-slide-right', 'video-fx-slide-left', 'video-fx-slide-right');
+  }
+  if (newEl) {
+    newEl.classList.remove('is-incoming', 'in-zoom', 'in-slide-left', 'in-slide-right', 'video-fx-slide-left', 'video-fx-slide-right');
+    newEl.classList.add('is-active');
+  }
+  pendingSwapSlot = null;
+}
+
+function preloadNextVideo() {
+  for (let i = currentIndex + 1; i < lesson.segments.length; i += 1) {
+    const s = lesson.segments[i];
+    if (s && s.type !== 'pause' && s.type !== 'timer' && s.type !== 'transition' && s.type !== 'image' && s.videoId) {
+      const standby = getStandbySlot();
+      ensureSlotPlayer(standby, s.videoId, s.start || 0, false, s.useCaptions !== false);
+      break;
+    }
+  }
 }
 
 window.onYouTubeIframeAPIReady = function () {
@@ -867,9 +958,40 @@ function playTransitionEffect(effect, duration, incomingSeg = null) {
   activeTransitionState = { effect: effect || 'fade', duration: dur, token, incomingSrc };
   const isSlide = effect === 'slide-left' || effect === 'slide-right';
   const isZoom = effect === 'zoom';
-  const ytEl = document.getElementById('ytPlayer');
+  const activeEl = getSlotEl(activeSlot);
+  const incomingIsVideo = Boolean(
+    incomingSeg &&
+    incomingSeg.type !== 'image' &&
+    incomingSeg.type !== 'pause' &&
+    incomingSeg.type !== 'timer' &&
+    incomingSeg.type !== 'transition' &&
+    incomingSeg.videoId
+  );
 
-  if ((isSlide || isZoom) && ytEl) {
+  if ((isSlide || isZoom) && incomingIsVideo && activeEl) {
+    const standby = getStandbySlot();
+    const standbyEl = getSlotEl(standby);
+    ensureSlotPlayer(standby, incomingSeg.videoId, incomingSeg.start || 0, true, incomingSeg.useCaptions !== false);
+    pendingSwapSlot = standby;
+    if (standbyEl) {
+      standbyEl.classList.remove('is-active', 'is-incoming', 'in-zoom', 'in-slide-left', 'in-slide-right', 'video-fx-slide-left', 'video-fx-slide-right');
+      activeEl.classList.remove('is-incoming', 'in-zoom', 'in-slide-left', 'in-slide-right', 'video-fx-slide-left', 'video-fx-slide-right');
+      standbyEl.style.setProperty('--fx-dur', `${dur}s`);
+      activeEl.style.setProperty('--fx-dur', `${dur}s`);
+      standbyEl.classList.add('is-incoming');
+      void standbyEl.offsetWidth;
+      void activeEl.offsetWidth;
+      if (isSlide) {
+        activeEl.classList.add(`video-fx-${effect}`);
+        standbyEl.classList.add(`in-${effect}`);
+      } else {
+        standbyEl.classList.add('in-zoom');
+      }
+    }
+    return dur;
+  }
+
+  if ((isSlide || isZoom) && activeEl) {
     const incoming = document.getElementById('slideIncomingPanel');
     const incomingImg = document.getElementById('slideIncomingImg');
     if (incoming && incomingImg) {
@@ -877,19 +999,18 @@ function playTransitionEffect(effect, duration, incomingSeg = null) {
       incoming.className = 'slide-incoming-panel';
       incoming.style.setProperty('--fx-dur', `${dur}s`);
       incoming.hidden = false;
-      ytEl.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
-      ytEl.style.setProperty('--fx-dur', `${dur}s`);
+      activeEl.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
+      activeEl.style.setProperty('--fx-dur', `${dur}s`);
       void incoming.offsetWidth;
-      void ytEl.offsetWidth;
+      void activeEl.offsetWidth;
       if (isSlide) {
-        ytEl.classList.add(`video-fx-${effect}`);
+        activeEl.classList.add(`video-fx-${effect}`);
         incoming.classList.add(`in-${effect}`);
       } else {
         incoming.classList.add('in-zoom');
       }
       setTimeout(() => {
-        const curYt = document.getElementById('ytPlayer');
-        if (curYt) curYt.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
+        activeEl.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
         incoming.hidden = true;
         incoming.className = 'slide-incoming-panel';
       }, dur * 1000 + 250);
@@ -905,19 +1026,11 @@ function playTransitionEffect(effect, duration, incomingSeg = null) {
     void overlay.offsetWidth;
     overlay.classList.add(`fx-${effect || 'fade'}`);
   }
-  if (effect === 'zoom' && ytEl) {
-    ytEl.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
-    ytEl.style.setProperty('--fx-dur', `${dur}s`);
-    void ytEl.offsetWidth;
-    ytEl.classList.add('video-fx-zoom');
-  }
   setTimeout(() => {
     if (overlay) {
       overlay.hidden = true;
       overlay.className = 'transition-overlay';
     }
-    const curYt = document.getElementById('ytPlayer');
-    if (curYt) curYt.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
   }, dur * 1000 + 80);
   return dur;
 }
@@ -953,6 +1066,7 @@ function playSegmentAt(index, targetTime, autoplay = true) {
     renderUI();
     updateProgressDisplay(0);
     broadcastState();
+    preloadNextVideo();
     const dur = getItemDuration(seg);
     if (dur > 0 && autoplay) {
       startTimerCountdown(seg);
@@ -977,6 +1091,25 @@ function playSegmentAt(index, targetTime, autoplay = true) {
       const delayMs = isFullDur ? Math.round(dur * 1000) : Math.round(dur * 500);
       transitionAdvanceTimer = setTimeout(() => {
         transitionAdvanceTimer = null;
+        if (pendingSwapSlot) {
+          swapActiveSlot(pendingSwapSlot);
+          currentIndex = nextIdx;
+          const nSeg = lesson.segments[nextIdx];
+          if (nSeg) {
+            captionsEnabled = nSeg.useCaptions !== false;
+            playerCaptionsState = captionsEnabled;
+            updateCaptionsButtonUI();
+          }
+          renderUI();
+          updateProgressDisplay(0);
+          applyCaptionsModule();
+          applyPlaybackSettings();
+          startMonitor();
+          if (player && typeof player.playVideo === 'function') player.playVideo();
+          broadcastState();
+          preloadNextVideo();
+          return;
+        }
         playSegment(nextIdx, true);
       }, delayMs);
     }
@@ -991,6 +1124,7 @@ function playSegmentAt(index, targetTime, autoplay = true) {
     renderUI();
     updateProgressDisplay(0);
     broadcastState();
+    preloadNextVideo();
 
     if (seg.type === 'timer' && autoplay) {
       startTimerCountdown(seg);
@@ -1007,11 +1141,16 @@ function playSegmentAt(index, targetTime, autoplay = true) {
   renderUI();
   updateProgressDisplay(clampedTime - seg.start);
 
+  if (pendingSwapSlot) {
+    swapActiveSlot(pendingSwapSlot);
+  }
+
   if (playerReady && player) {
     const currentUrl = typeof player.getVideoUrl === 'function' ? player.getVideoUrl() : '';
-    const sameVideo = currentUrl.includes(seg.videoId);
+    const sameVideo = slotVideoId[activeSlot] === seg.videoId || currentUrl.includes(seg.videoId);
     const captionsChanged = playerCaptionsState !== captionsEnabled;
     playerCaptionsState = captionsEnabled;
+    slotVideoId[activeSlot] = seg.videoId;
 
     if (sameVideo && typeof player.seekTo === 'function') {
       player.seekTo(clampedTime, true);
@@ -1028,7 +1167,10 @@ function playSegmentAt(index, targetTime, autoplay = true) {
     } else {
       createPlayer(clampedTime, autoplay);
     }
+  } else {
+    createPlayer(clampedTime, autoplay);
   }
+  preloadNextVideo();
 }
 
 function reorderGroup(fromName, toName) {

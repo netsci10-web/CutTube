@@ -19,7 +19,45 @@
       background: #000;
       overflow: hidden;
     }
-    #remotePlayer {
+    .remote-slot {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .remote-slot.is-active {
+      z-index: 2;
+      opacity: 1;
+    }
+    .remote-slot.is-incoming {
+      z-index: 14;
+      opacity: 1;
+    }
+    .remote-slot iframe,
+    .remote-slot > div {
+      width: 100%;
+      height: 100%;
+    }
+    .remote-slot.in-zoom {
+      transform-origin: center center;
+      animation: tcZoomIn var(--fx-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .remote-slot.in-slide-left {
+      animation: tcPushInLeft var(--fx-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .remote-slot.in-slide-right {
+      animation: tcPushInRight var(--fx-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .remote-slot.video-fx-slide-left {
+      animation: tcPushOutLeft var(--fx-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .remote-slot.video-fx-slide-right {
+      animation: tcPushOutRight var(--fx-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    #remotePlayerA, #remotePlayerB {
       width: 100vw;
       height: 100vh;
       pointer-events: none;
@@ -114,7 +152,8 @@
   </style>
 </head>
 <body>
-  <div id="remotePlayer"></div>
+  <div id="remoteSlotA" class="remote-slot is-active"><div id="remotePlayerA"></div></div>
+  <div id="remoteSlotB" class="remote-slot"><div id="remotePlayerB"></div></div>
   <div id="videoStatusBadge" class="video-status-badge" hidden></div>
   <div id="blackOverlay" hidden></div>
   <script src="https://www.youtube.com/iframe_api"></script>

@@ -415,9 +415,43 @@ body.app-fullscreen-fallback .layout {
 }
 
 .video-frame-wrap iframe,
-#ytPlayer {
+#ytPlayer,
+.yt-slot,
+.yt-slot > div {
   width: 100%;
   height: 100%;
+}
+
+.yt-slot {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.yt-slot.is-active {
+  z-index: 2;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.yt-slot.is-incoming {
+  z-index: 14;
+  opacity: 1;
+}
+
+.yt-slot.in-zoom {
+  transform-origin: center center;
+  animation: tcZoomIn var(--fx-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.yt-slot.in-slide-left {
+  animation: tcPushInLeft var(--fx-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.yt-slot.in-slide-right {
+  animation: tcPushInRight var(--fx-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .transition-overlay {
