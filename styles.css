@@ -1374,6 +1374,14 @@ body.app-fullscreen-fallback .layout {
   border-top-color: #38bdf8;
 }
 
+.segment-list.view-thumb .segment-item.is-pause .segment-info,
+.segment-list.view-thumb .segment-item.is-timer .segment-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
 .segment-list.view-thumb .segment-item.is-pause .segment-title,
 .segment-list.view-thumb .segment-item.is-timer .segment-title {
   font-size: 0.72rem;
