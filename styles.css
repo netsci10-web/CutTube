@@ -1149,6 +1149,12 @@ body.app-fullscreen-fallback .layout {
   color: #9ec0ff;
 }
 
+.btn-loop-seg.is-active {
+  background: rgba(59, 130, 246, 0.24);
+  border-color: var(--accent);
+  color: #93c5fd;
+}
+
 .note-card,
 .quiz-card {
   background: var(--surface-2);

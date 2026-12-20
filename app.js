@@ -525,7 +525,14 @@ function startMonitor() {
   }, 300);
 }
 
+const LOOP_ICON_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>';
+
 function handleSegmentEnd() {
+  const currentSeg = lesson.segments[currentIndex];
+  if (currentSeg && currentSeg.loop && currentSeg.type !== 'pause' && currentSeg.type !== 'timer') {
+    playSegment(currentIndex, true);
+    return;
+  }
   const autoAdvance = document.getElementById('autoAdvanceToggle').checked;
   if (autoAdvance && currentIndex < lesson.segments.length - 1) {
     playSegment(currentIndex + 1, true);
@@ -981,6 +988,7 @@ function renderSegmentListOnly() {
           </div>
         </div>
         <div class="file-actions">
+          <button class="btn-item-edit btn-loop-seg${item.loop ? ' is-active' : ''}" title="${item.loop ? '구간 반복 재생: 켜짐' : '구간 반복 재생: 꺼짐'}" aria-label="구간 반복 재생">${LOOP_ICON_SVG}</button>
           <button class="btn-item-edit btn-edit-seg" title="구간 편집" aria-label="구간 편집">${EDIT_ICON_SVG}</button>
           <button class="btn-delete" title="구간 삭제" aria-label="구간 삭제">✕</button>
         </div>
@@ -1017,6 +1025,14 @@ function renderSegmentListOnly() {
       document.querySelectorAll('.segment-item.drag-over-item').forEach((el) => el.classList.remove('drag-over-item'));
     });
     li.addEventListener('click', (e) => {
+      if (e.target.closest('.btn-loop-seg')) {
+        e.stopPropagation();
+        item.loop = !item.loop;
+        saveLesson();
+        renderSegmentListOnly();
+        broadcastState();
+        return;
+      }
       if (e.target.closest('.btn-edit-seg')) {
         e.stopPropagation();
         if (item.type === 'timer') {
