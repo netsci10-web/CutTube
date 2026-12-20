@@ -1,4 +1,4 @@
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.9.0';
 let editingTimerIndex = null;
 
 let confirmResolver = null;
@@ -467,7 +467,8 @@ function broadcastState() {
     qualityLabel: QUALITY_OPTIONS[qualityIndex].label,
     transitionEffect: activeTransitionState.effect,
     transitionDuration: activeTransitionState.duration,
-    transitionToken: activeTransitionState.token
+    transitionToken: activeTransitionState.token,
+    transitionIncomingSrc: activeTransitionState.incomingSrc || ''
   });
 }
 
@@ -803,10 +804,45 @@ function playSegment(index, autoplay = true) {
   playSegmentAt(index, seg.start || 0, autoplay);
 }
 
-function playTransitionEffect(effect, duration) {
+function getPreviewSrcForSegment(seg) {
+  if (!seg) return '';
+  if (seg.type === 'image' && seg.imageSrc) return seg.imageSrc;
+  if (seg.videoId) return getSegmentThumbnailUrl(seg.videoId, seg.thumbTime, seg.thumbDuration);
+  return '';
+}
+
+function playTransitionEffect(effect, duration, incomingSeg = null) {
   const dur = Math.max(0.1, Math.min(10, Number(duration) || 1));
   const token = `fx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-  activeTransitionState = { effect: effect || 'fade', duration: dur, token };
+  const incomingSrc = getPreviewSrcForSegment(incomingSeg);
+  activeTransitionState = { effect: effect || 'fade', duration: dur, token, incomingSrc };
+  const isSlide = effect === 'slide-left' || effect === 'slide-right';
+  const ytEl = document.getElementById('ytPlayer');
+
+  if (isSlide && ytEl) {
+    const incoming = document.getElementById('slideIncomingPanel');
+    const incomingImg = document.getElementById('slideIncomingImg');
+    if (incoming && incomingImg) {
+      if (incomingSrc) incomingImg.src = incomingSrc;
+      incoming.className = 'slide-incoming-panel';
+      incoming.style.setProperty('--fx-dur', `${dur}s`);
+      incoming.hidden = false;
+      ytEl.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
+      ytEl.style.setProperty('--fx-dur', `${dur}s`);
+      void incoming.offsetWidth;
+      void ytEl.offsetWidth;
+      ytEl.classList.add(`video-fx-${effect}`);
+      incoming.classList.add(`in-${effect}`);
+      setTimeout(() => {
+        const curYt = document.getElementById('ytPlayer');
+        if (curYt) curYt.classList.remove('video-fx-slide-left', 'video-fx-slide-right');
+        incoming.hidden = true;
+        incoming.className = 'slide-incoming-panel';
+      }, dur * 1000 + 250);
+    }
+    return dur;
+  }
+
   const overlay = document.getElementById('transitionOverlay');
   if (overlay) {
     overlay.className = 'transition-overlay';
@@ -815,15 +851,11 @@ function playTransitionEffect(effect, duration) {
     void overlay.offsetWidth;
     overlay.classList.add(`fx-${effect || 'fade'}`);
   }
-  const ytEl = document.getElementById('ytPlayer');
-  const videoFxClass = effect === 'zoom' || effect === 'slide-left' || effect === 'slide-right'
-    ? `video-fx-${effect}`
-    : null;
-  if (videoFxClass && ytEl) {
+  if (effect === 'zoom' && ytEl) {
     ytEl.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
     ytEl.style.setProperty('--fx-dur', `${dur}s`);
     void ytEl.offsetWidth;
-    ytEl.classList.add(videoFxClass);
+    ytEl.classList.add('video-fx-zoom');
   }
   setTimeout(() => {
     if (overlay) {
@@ -880,16 +912,19 @@ function playSegmentAt(index, targetTime, autoplay = true) {
     if (playerReady && player && typeof player.pauseVideo === 'function') {
       player.pauseVideo();
     }
-    const dur = playTransitionEffect(seg.effect || 'fade', seg.duration || 1);
+    const nextSeg = lesson.segments[currentIndex + 1] || null;
+    const isSlide = seg.effect === 'slide-left' || seg.effect === 'slide-right';
+    const dur = playTransitionEffect(seg.effect || 'fade', seg.duration || 1, nextSeg);
     renderUI();
     updateProgressDisplay(0);
     broadcastState();
     if (autoplay && currentIndex < lesson.segments.length - 1) {
       const nextIdx = currentIndex + 1;
+      const delayMs = isSlide ? Math.round(dur * 1000) : Math.round(dur * 500);
       transitionAdvanceTimer = setTimeout(() => {
         transitionAdvanceTimer = null;
         playSegment(nextIdx, true);
-      }, Math.round(dur * 500));
+      }, delayMs);
     }
     return;
   }

@@ -54,7 +54,7 @@ if (typeof YT !== 'undefined' && typeof YT.Player === 'function') {
 
 let lastTransitionToken = null;
 
-function playRemoteTransition(effect, duration, token) {
+function playRemoteTransition(effect, duration, token, incomingSrc = '') {
   if (!token || token === lastTransitionToken) return;
   lastTransitionToken = token;
   let overlay = document.getElementById('transitionOverlay');
@@ -66,20 +66,47 @@ function playRemoteTransition(effect, duration, token) {
     document.body.appendChild(overlay);
   }
   const dur = Math.max(0.1, Math.min(10, Number(duration) || 1));
+  const isSlide = effect === 'slide-left' || effect === 'slide-right';
+  const playerWrap = document.getElementById('remotePlayer');
+
+  if (isSlide && playerWrap) {
+    let incoming = document.getElementById('slideIncomingPanel');
+    if (!incoming) {
+      incoming = document.createElement('div');
+      incoming.id = 'slideIncomingPanel';
+      incoming.className = 'slide-incoming-panel';
+      incoming.innerHTML = '<img id="slideIncomingImg" class="slide-incoming-img" alt="" />';
+      document.body.appendChild(incoming);
+    }
+    const imgEl = document.getElementById('slideIncomingImg');
+    if (imgEl && incomingSrc) imgEl.src = incomingSrc;
+    incoming.className = 'slide-incoming-panel';
+    incoming.style.setProperty('--fx-dur', `${dur}s`);
+    incoming.hidden = false;
+    playerWrap.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
+    playerWrap.style.setProperty('--fx-dur', `${dur}s`);
+    void incoming.offsetWidth;
+    void playerWrap.offsetWidth;
+    playerWrap.classList.add(`video-fx-${effect}`);
+    incoming.classList.add(`in-${effect}`);
+    setTimeout(() => {
+      playerWrap.classList.remove('video-fx-slide-left', 'video-fx-slide-right');
+      incoming.hidden = true;
+      incoming.className = 'slide-incoming-panel';
+    }, dur * 1000 + 250);
+    return;
+  }
+
   overlay.className = 'transition-overlay';
   overlay.style.setProperty('--fx-dur', `${dur}s`);
   overlay.hidden = false;
   void overlay.offsetWidth;
   overlay.classList.add(`fx-${effect || 'fade'}`);
-  const playerWrap = document.getElementById('remotePlayer');
-  const videoFxClass = effect === 'zoom' || effect === 'slide-left' || effect === 'slide-right'
-    ? `video-fx-${effect}`
-    : null;
-  if (videoFxClass && playerWrap) {
+  if (effect === 'zoom' && playerWrap) {
     playerWrap.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
     playerWrap.style.setProperty('--fx-dur', `${dur}s`);
     void playerWrap.offsetWidth;
-    playerWrap.classList.add(videoFxClass);
+    playerWrap.classList.add('video-fx-zoom');
   }
   setTimeout(() => {
     overlay.hidden = true;
@@ -90,9 +117,9 @@ function playRemoteTransition(effect, duration, token) {
 
 function syncFromState(state) {
   pendingState = state;
-  const { lesson, currentIndex, currentElapsed, isPlaying, captionsEnabled, blackScreenActive, speedRate, transitionEffect, transitionDuration, transitionToken } = state;
+  const { lesson, currentIndex, currentElapsed, isPlaying, captionsEnabled, blackScreenActive, speedRate, transitionEffect, transitionDuration, transitionToken, transitionIncomingSrc } = state;
   if (transitionToken) {
-    playRemoteTransition(transitionEffect, transitionDuration, transitionToken);
+    playRemoteTransition(transitionEffect, transitionDuration, transitionToken, transitionIncomingSrc || '');
   }
   const blackOverlay = document.getElementById('blackOverlay');
   if (blackOverlay) blackOverlay.hidden = !blackScreenActive;
