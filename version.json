@@ -1,5 +1,5 @@
 {
-  "version": "1.9.21",
+  "version": "1.9.22",
   "schemaVersion": 2,
-  "notes": "리스트형 보기에서 전환·일시정지·타이머 박스 크기를 224×60px로 고정"
+  "notes": "썸네일 시간 설정 버튼/우클릭 메뉴에서 발생하던 ReferenceError 수정"
 }

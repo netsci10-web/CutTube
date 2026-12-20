@@ -1,4 +1,4 @@
-const APP_VERSION = '1.9.21';
+const APP_VERSION = '1.9.22';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -1369,7 +1369,8 @@ function updateInputThumbPreview() {
 function setThumbFromPreview() {
   const input = document.getElementById('inputThumbTime');
   if (!input) return;
-  const t = getPreviewCurrentTime();
+  if (!previewPlayerReady || !previewPlayer || typeof previewPlayer.getCurrentTime !== 'function') return;
+  const t = previewPlayer.getCurrentTime();
   input.value = formatTime(Math.max(0, Math.round(t)));
   updateInputThumbPreview();
 }
