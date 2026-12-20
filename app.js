@@ -1,4 +1,4 @@
-const APP_VERSION = '1.9.19';
+const APP_VERSION = '1.9.20';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -1010,10 +1010,21 @@ function playSegmentAt(index, targetTime, autoplay = true) {
   if (playerReady && player) {
     const currentUrl = typeof player.getVideoUrl === 'function' ? player.getVideoUrl() : '';
     const sameVideo = currentUrl.includes(seg.videoId);
+    const captionsChanged = playerCaptionsState !== captionsEnabled;
+    playerCaptionsState = captionsEnabled;
 
-    if (sameVideo && playerCaptionsState === captionsEnabled && typeof player.seekTo === 'function') {
+    if (sameVideo && typeof player.seekTo === 'function') {
       player.seekTo(clampedTime, true);
+      if (captionsChanged) applyCaptionsModule();
       if (autoplay) player.playVideo();
+    } else if (autoplay && typeof player.loadVideoById === 'function') {
+      player.loadVideoById({ videoId: seg.videoId, startSeconds: Math.floor(clampedTime) });
+      applyCaptionsModule();
+      applyPlaybackSettings();
+    } else if (!autoplay && typeof player.cueVideoById === 'function') {
+      player.cueVideoById({ videoId: seg.videoId, startSeconds: Math.floor(clampedTime) });
+      applyCaptionsModule();
+      applyPlaybackSettings();
     } else {
       createPlayer(clampedTime, autoplay);
     }

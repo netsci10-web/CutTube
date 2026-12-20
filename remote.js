@@ -8,6 +8,27 @@ let currentVideoId = null;
 let currentCaptions = null;
 let lastSpeed = 1;
 
+function applyRemoteCaptions(enabled) {
+  currentCaptions = enabled;
+  if (!playerReady || !player) return;
+  try {
+    if (enabled) {
+      if (typeof player.loadModule === 'function') player.loadModule('captions');
+      if (typeof player.setOption === 'function') {
+        const tracks = typeof player.getOption === 'function' ? player.getOption('captions', 'tracklist') : null;
+        if (Array.isArray(tracks) && tracks.length > 0) {
+          const koTrack = tracks.find((t) => t.languageCode === 'ko') || tracks[0];
+          player.setOption('captions', 'track', { languageCode: koTrack.languageCode });
+        }
+      }
+    } else if (typeof player.unloadModule === 'function') {
+      player.unloadModule('captions');
+    }
+  } catch (e) {
+    // Ignore caption module errors on videos without captions
+  }
+}
+
 function createRemotePlayer(videoId, startSeconds, autoplay, captionsEnabled) {
   currentVideoId = videoId;
   currentCaptions = captionsEnabled;
@@ -188,7 +209,7 @@ function syncFromState(state) {
 
   const targetTime = seg.start + Math.max(0, currentElapsed || 0);
 
-  if (!player || currentVideoId !== seg.videoId || currentCaptions !== captionsEnabled) {
+  if (!player) {
     if (typeof YT !== 'undefined' && YT.Player) {
       createRemotePlayer(seg.videoId, targetTime, isPlaying, captionsEnabled);
     }
@@ -196,6 +217,24 @@ function syncFromState(state) {
   }
 
   if (!playerReady) return;
+
+  if (currentVideoId !== seg.videoId) {
+    currentVideoId = seg.videoId;
+    if (isPlaying && typeof player.loadVideoById === 'function') {
+      player.loadVideoById({ videoId: seg.videoId, startSeconds: Math.floor(targetTime) });
+      applyRemoteCaptions(captionsEnabled);
+    } else if (!isPlaying && typeof player.cueVideoById === 'function') {
+      player.cueVideoById({ videoId: seg.videoId, startSeconds: Math.floor(targetTime) });
+      applyRemoteCaptions(captionsEnabled);
+    } else if (typeof YT !== 'undefined' && YT.Player) {
+      createRemotePlayer(seg.videoId, targetTime, isPlaying, captionsEnabled);
+    }
+    return;
+  }
+
+  if (currentCaptions !== captionsEnabled) {
+    applyRemoteCaptions(captionsEnabled);
+  }
 
   if (typeof player.getCurrentTime === 'function') {
     const remoteTime = player.getCurrentTime();

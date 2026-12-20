@@ -1,5 +1,5 @@
 {
-  "version": "1.9.19",
+  "version": "1.9.20",
   "schemaVersion": 2,
-  "notes": "줌인 장면 전환 시 앞 영상 마지막 장면 위에서 다음 영상이 가운데부터 원래 크기로 확대되도록 수정"
+  "notes": "loadVideoById/cueVideoById 플레이어 재사용 및 YouTube preconnect 추가로 영상 시작 속도 개선"
 }
