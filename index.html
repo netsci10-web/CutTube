@@ -21,7 +21,7 @@
       <div>
         <div class="brand-title-row">
           <h1>튜브컷컷</h1>
-          <span class="version-badge" id="appVersionBadge">v1.0.0</span>
+          <span class="version-badge" id="appVersionBadge">v1.1.0</span>
         </div>
         <p class="subtitle">여러 유튜버의 핵심 구간을 엮어 만드는 인터랙티브 웹 교재</p>
       </div>
@@ -52,6 +52,10 @@
       </button>
       <button id="toggleFullscreenBtn" class="btn btn-secondary btn-sm btn-order-icon" title="전체 화면" aria-label="전체 화면">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+      </button>
+      <button id="openSettingsBtn" class="btn btn-secondary btn-sm btn-order-icon settings-btn" title="설정 및 업데이트" aria-label="설정 및 업데이트">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.57 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
+        <span class="update-dot" id="settingsUpdateDot" hidden></span>
       </button>
     </div>
   </header>
@@ -431,6 +435,32 @@
       <div class="yt-login-actions">
         <button type="button" id="ytPopupLoginBtn" class="btn btn-primary" title="YouTube 로그인 창 열기">YouTube 로그인 창 열기</button>
         <button type="button" id="ytReloadPlayerBtn" class="btn btn-secondary" title="플레이어 세션 새로고침">플레이어 세션 새로고침</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="settingsDialog" class="modal">
+    <div class="modal-form">
+      <div class="modal-header">
+        <h3>⚙ 설정 및 업데이트</h3>
+        <button type="button" id="closeSettingsBtn" class="btn-icon" aria-label="닫기">✕</button>
+      </div>
+      <div class="settings-card">
+        <div class="settings-row">
+          <span>현재 앱 버전</span>
+          <strong id="settingsCurrentVersion">v1.1.0</strong>
+        </div>
+        <div class="settings-row">
+          <span>파일 호환 스키마</span>
+          <strong id="settingsSchemaVersion">v2 (이전 버전 자동 변환 지원)</strong>
+        </div>
+        <div class="update-status-box" id="updateStatusBox">
+          GitHub 저장소(netsci10-web/TubeCutCut)에서 최신 버전을 확인할 수 있습니다.
+        </div>
+      </div>
+      <div class="yt-login-actions">
+        <button type="button" id="checkUpdateBtn" class="btn btn-secondary">업데이트 확인</button>
+        <button type="button" id="applyUpdateBtn" class="btn btn-primary" hidden>지금 업데이트</button>
       </div>
     </div>
   </dialog>

@@ -1,5 +1,6 @@
 import json
 import re
+import subprocess
 import sys
 import threading
 import urllib.parse
@@ -9,9 +10,59 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
-    ROOT_DIR = Path(sys._MEIPASS)
+    BUNDLED_DIR = Path(sys._MEIPASS)
 else:
-    ROOT_DIR = Path(__file__).resolve().parent
+    BUNDLED_DIR = Path(__file__).resolve().parent
+
+USER_WEB_DIR = Path.home() / ".tubecutcut" / "web"
+GITHUB_RAW_BASE = "https://raw.githubusercontent.com/netsci10-web/TubeCutCut/main"
+WEB_ASSET_FILES = ("version.json", "index.html", "styles.css", "app.js", "remote.html", "remote.js")
+
+
+def _parse_ver(v: str) -> tuple:
+    parts = re.findall(r"\d+", str(v or "0"))
+    return tuple(int(p) for p in (parts + ["0", "0", "0"])[:3])
+
+
+def _read_version(folder: Path) -> str:
+    vf = folder / "version.json"
+    if vf.exists():
+        try:
+            return json.loads(vf.read_text(encoding="utf-8")).get("version", "0.0.0")
+        except Exception:
+            pass
+    return "0.0.0"
+
+
+def get_active_web_dir() -> Path:
+    if (USER_WEB_DIR / "index.html").exists() and (USER_WEB_DIR / "version.json").exists():
+        if _parse_ver(_read_version(USER_WEB_DIR)) >= _parse_ver(_read_version(BUNDLED_DIR)):
+            return USER_WEB_DIR
+    return BUNDLED_DIR
+
+
+def apply_github_update() -> dict:
+    if not getattr(sys, "frozen", False) and (BUNDLED_DIR / ".git").exists():
+        proc = subprocess.run(
+            ["git", "pull", "--ff-only", "origin", "main"],
+            cwd=str(BUNDLED_DIR),
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        if proc.returncode != 0:
+            raise RuntimeError(proc.stderr.strip() or proc.stdout.strip() or "git pull failed")
+        return {"ok": True, "mode": "git", "version": _read_version(BUNDLED_DIR), "message": "GitHub 최신 버전으로 업데이트했습니다."}
+
+    USER_WEB_DIR.mkdir(parents=True, exist_ok=True)
+    for fname in WEB_ASSET_FILES:
+        req = urllib.request.Request(f"{GITHUB_RAW_BASE}/{fname}", headers={"Cache-Control": "no-cache"})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            (USER_WEB_DIR / fname).write_bytes(resp.read())
+    return {"ok": True, "mode": "download", "version": _read_version(USER_WEB_DIR), "message": "최신 웹 리소스를 내려받아 적용했습니다."}
+
+
+ROOT_DIR = BUNDLED_DIR
 COMMAND_QUEUE = []
 LATEST_STATE = {}
 
@@ -55,7 +106,7 @@ def fetch_youtube_metadata(video_id: str) -> dict:
 
 class CuratorHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(ROOT_DIR), **kwargs)
+        super().__init__(*args, directory=str(get_active_web_dir()), **kwargs)
 
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
@@ -135,6 +186,13 @@ class CuratorHandler(SimpleHTTPRequestHandler):
                 self._send_json(200, {"ok": True})
             except Exception as exc:
                 self._send_json(400, {"error": str(exc)})
+            return
+        if parsed.path == "/api/update":
+            try:
+                result = apply_github_update()
+                self._send_json(200, result)
+            except Exception as exc:
+                self._send_json(500, {"ok": False, "error": str(exc)})
             return
         self._send_json(404, {"error": "Not found"})
 

@@ -1,15 +1,115 @@
+const APP_VERSION = '1.1.0';
+const FILE_SCHEMA_VERSION = 2;
+const GITHUB_VERSION_URL = 'https://raw.githubusercontent.com/netsci10-web/TubeCutCut/main/version.json';
 const STORAGE_KEY = 'tube_curator_files_v2';
 const syncChannel = new BroadcastChannel('tube-curator-sync');
 
-function createEmptyLesson(title = '새 강의', badge = '일반', group = '기본 그룹') {
+function normalizeSegmentItem(rawSeg, idx = 0) {
+  const s = rawSeg && typeof rawSeg === 'object' ? rawSeg : {};
+  const rawType = s.type === 'pause' || s.type === 'timer' ? s.type : 'video';
+  if (rawType === 'pause') {
+    return {
+      id: s.id || `seg-${Date.now()}-${idx}`,
+      type: 'pause',
+      title: s.title || s.name || '⏸ 수업 일시정지'
+    };
+  }
+  if (rawType === 'timer') {
+    const dur = Math.max(1, Number(s.duration ?? s.seconds ?? 5) || 5);
+    return {
+      id: s.id || `seg-${Date.now()}-${idx}`,
+      type: 'timer',
+      title: s.title || s.name || '⏱ 대기 타이머',
+      duration: Math.round(dur)
+    };
+  }
+  let videoId = typeof s.videoId === 'string' ? s.videoId.trim() : '';
+  if (!videoId && typeof s.url === 'string') {
+    const m = s.url.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+    if (m) videoId = m[1];
+  }
+  const start = Math.max(0, Number(s.start ?? s.startTime ?? 0) || 0);
+  const rawEnd = Number(s.end ?? s.endTime ?? start + 60);
+  const end = Number.isFinite(rawEnd) && rawEnd > start ? rawEnd : start + 60;
+  const useCaptions = typeof s.useCaptions === 'boolean'
+    ? s.useCaptions
+    : typeof s.captions === 'boolean'
+      ? s.captions
+      : false;
   return {
+    id: s.id || `seg-${Date.now()}-${idx}`,
+    type: 'video',
+    videoId,
+    title: s.title || s.name || `구간 ${idx + 1}`,
+    channel: s.channel || s.author || 'YouTube',
+    start,
+    end,
+    useCaptions,
+    loop: Boolean(s.loop)
+  };
+}
+
+function normalizeLessonFile(rawFile, fallbackTitle = '새 강의', fallbackGroup = '기본 그룹', idx = 0) {
+  const f = rawFile && typeof rawFile === 'object' ? rawFile : {};
+  const rawSegments = Array.isArray(f.segments)
+    ? f.segments
+    : Array.isArray(f.items)
+      ? f.items
+      : Array.isArray(f.playlist)
+        ? f.playlist
+        : Array.isArray(f.clips)
+          ? f.clips
+          : [];
+  const rawNote = typeof f.note === 'string'
+    ? f.note
+    : typeof f.summary === 'string'
+      ? f.summary
+      : typeof f.studyNote === 'string'
+        ? f.studyNote
+        : '';
+  return {
+    id: f.id || `file-${Date.now()}-${idx}`,
+    schemaVersion: FILE_SCHEMA_VERSION,
+    appVersion: f.appVersion || APP_VERSION,
+    group: f.group || fallbackGroup,
+    badge: f.badge || '일반',
+    title: f.title || f.name || fallbackTitle,
+    note: rawNote,
+    segments: rawSegments.map((seg, sIdx) => normalizeSegmentItem(seg, sIdx))
+  };
+}
+
+function migrateImportedPayload(parsed, fallbackTitle, targetGroup) {
+  if (Array.isArray(parsed)) {
+    if (parsed.length > 0 && parsed[0] && (Array.isArray(parsed[0].segments) || Array.isArray(parsed[0].items))) {
+      return parsed.map((f, i) => normalizeLessonFile(f, `${fallbackTitle} ${i + 1}`, targetGroup, i));
+    }
+    return [normalizeLessonFile({ title: fallbackTitle, badge: '불러온 파일', segments: parsed }, fallbackTitle, targetGroup, 0)];
+  }
+  if (!parsed || typeof parsed !== 'object') return [];
+  const list = Array.isArray(parsed.files)
+    ? parsed.files
+    : Array.isArray(parsed.lessons)
+      ? parsed.lessons
+      : null;
+  if (list && list.length > 0) {
+    return list.map((f, i) => normalizeLessonFile(f, `불러온 파일 ${i + 1}`, targetGroup, i));
+  }
+  if (Array.isArray(parsed.segments) || Array.isArray(parsed.items) || Array.isArray(parsed.playlist) || Array.isArray(parsed.clips)) {
+    return [normalizeLessonFile(parsed, fallbackTitle, targetGroup, 0)];
+  }
+  return [];
+}
+
+function createEmptyLesson(title = '새 강의', badge = '일반', group = '기본 그룹') {
+  return normalizeLessonFile({
     id: `file-${Date.now()}`,
     group,
     badge,
     title,
     note: '',
     segments: []
-  };
+  }, title, group, 0);
 }
 
 let fileStore = loadFileStore();
@@ -58,10 +158,9 @@ function loadFileStore() {
         if (!Array.isArray(parsed.groups) || parsed.groups.length === 0) {
           parsed.groups = ['기본 그룹'];
         }
-        parsed.files.forEach((f) => {
-          if (!f.group) f.group = parsed.groups[0];
-          if (typeof f.note !== 'string') f.note = '';
-        });
+        parsed.files = parsed.files.map((f, i) =>
+          normalizeLessonFile(f, `강의 ${i + 1}`, f?.group || parsed.groups[0], i)
+        );
         return parsed;
       }
     }
@@ -1806,6 +1905,8 @@ document.getElementById('editFileForm').addEventListener('submit', (e) => {
 // Export / Import (group-independent portable JSON)
 document.getElementById('exportJsonBtn').addEventListener('click', () => {
   const exportPayload = {
+    schemaVersion: FILE_SCHEMA_VERSION,
+    appVersion: APP_VERSION,
     title: lesson.title,
     badge: lesson.badge,
     note: lesson.note || '',
@@ -1822,6 +1923,8 @@ document.getElementById('exportJsonBtn').addEventListener('click', () => {
 
 document.getElementById('exportAllJsonBtn').addEventListener('click', () => {
   const exportPayload = {
+    schemaVersion: FILE_SCHEMA_VERSION,
+    appVersion: APP_VERSION,
     files: fileStore.files.map((f) => ({
       title: f.title,
       badge: f.badge,
@@ -1846,39 +1949,18 @@ document.getElementById('importJsonInput').addEventListener('change', async (e) 
     const parsed = JSON.parse(text);
     const targetGroup = getActiveFile()?.group || fileStore.groups[0] || '기본 그룹';
 
-    if (parsed && Array.isArray(parsed.files) && parsed.files.length > 0) {
-      let lastId = null;
-      parsed.files.forEach((f, i) => {
-        if (!f || !Array.isArray(f.segments)) return;
-        const imported = {
-          id: `file-${Date.now()}-${i}`,
-          group: targetGroup,
-          title: f.title || `불러온 파일 ${i + 1}`,
-          badge: f.badge || '불러온 파일',
-          note: typeof f.note === 'string' ? f.note : '',
-          segments: f.segments
-        };
-        fileStore.files.push(imported);
-        lastId = imported.id;
-      });
-      if (!lastId) throw new Error('No valid files');
-      saveLesson();
-      selectFile(lastId, false);
-    } else if (parsed && Array.isArray(parsed.segments)) {
-      const importedFile = {
-        id: `file-${Date.now()}`,
-        group: targetGroup,
-        title: parsed.title || file.name.replace(/\.json$/i, ''),
-        badge: parsed.badge || '불러온 파일',
-        note: typeof parsed.note === 'string' ? parsed.note : '',
-        segments: parsed.segments
-      };
-      fileStore.files.push(importedFile);
-      saveLesson();
-      selectFile(importedFile.id, false);
-    } else {
+    const fallbackTitle = file.name.replace(/\.json$/i, '') || '불러온 파일';
+    const importedList = migrateImportedPayload(parsed, fallbackTitle, targetGroup);
+    if (importedList.length === 0) {
       throw new Error('Invalid lesson format');
     }
+    let lastId = null;
+    importedList.forEach((item) => {
+      fileStore.files.push(item);
+      lastId = item.id;
+    });
+    saveLesson();
+    selectFile(lastId, false);
   } catch (err) {
     alert('올바른 강의 JSON 파일이 아닙니다.');
   }
@@ -2458,4 +2540,87 @@ document.getElementById('ytReloadPlayerBtn')?.addEventListener('click', () => {
   ytLoginDialog?.close();
 });
 
+const settingsDialog = document.getElementById('settingsDialog');
+const settingsUpdateDot = document.getElementById('settingsUpdateDot');
+const updateStatusBox = document.getElementById('updateStatusBox');
+const checkUpdateBtn = document.getElementById('checkUpdateBtn');
+const applyUpdateBtn = document.getElementById('applyUpdateBtn');
+let latestRemoteVersionInfo = null;
+
+function compareSemver(a, b) {
+  const pa = String(a || '0.0.0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '0.0.0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i += 1) {
+    if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+    if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+  }
+  return 0;
+}
+
+async function checkForGitHubUpdates(silent = false) {
+  if (!silent && updateStatusBox) {
+    updateStatusBox.classList.remove('has-update');
+    updateStatusBox.textContent = 'GitHub에서 최신 버전을 확인하는 중...';
+  }
+  try {
+    const res = await fetch(`${GITHUB_VERSION_URL}?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const info = await res.json();
+    latestRemoteVersionInfo = info;
+    const remoteVer = info.version || APP_VERSION;
+    const hasUpdate = compareSemver(remoteVer, APP_VERSION) > 0;
+    if (settingsUpdateDot) settingsUpdateDot.hidden = !hasUpdate;
+    if (applyUpdateBtn) applyUpdateBtn.hidden = !hasUpdate;
+    if (updateStatusBox) {
+      updateStatusBox.classList.toggle('has-update', hasUpdate);
+      if (hasUpdate) {
+        updateStatusBox.innerHTML = `새 버전 <strong>v${escapeHtml(remoteVer)}</strong>이 있습니다.${info.notes ? `<br>${escapeHtml(info.notes)}` : ''}`;
+      } else {
+        updateStatusBox.textContent = `현재 최신 버전(v${APP_VERSION})을 사용 중입니다.`;
+      }
+    }
+  } catch (err) {
+    if (!silent && updateStatusBox) {
+      updateStatusBox.textContent = '업데이트 확인에 실패했습니다. 네트워크 연결을 확인해 주세요.';
+    }
+  }
+}
+
+document.getElementById('openSettingsBtn')?.addEventListener('click', () => {
+  const curVerEl = document.getElementById('settingsCurrentVersion');
+  if (curVerEl) curVerEl.textContent = `v${APP_VERSION}`;
+  settingsDialog?.showModal();
+  checkForGitHubUpdates(false);
+});
+document.getElementById('closeSettingsBtn')?.addEventListener('click', () => {
+  settingsDialog?.close();
+});
+checkUpdateBtn?.addEventListener('click', () => {
+  checkForGitHubUpdates(false);
+});
+applyUpdateBtn?.addEventListener('click', async () => {
+  applyUpdateBtn.disabled = true;
+  applyUpdateBtn.textContent = '업데이트 중...';
+  try {
+    if (isLocalBridgeServer) {
+      const res = await fetch('/api/update', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || '업데이트 실패');
+      if (updateStatusBox) {
+        updateStatusBox.textContent = `${data.message || '업데이트 완료!'} 페이지를 새로고침합니다...`;
+      }
+      setTimeout(() => window.location.reload(), 600);
+    } else {
+      window.location.reload();
+    }
+  } catch (err) {
+    if (updateStatusBox) {
+      updateStatusBox.textContent = `업데이트 적용 중 오류: ${err.message}`;
+    }
+    applyUpdateBtn.disabled = false;
+    applyUpdateBtn.textContent = '지금 업데이트';
+  }
+});
+
+setTimeout(() => checkForGitHubUpdates(true), 2500);
 renderUI();
