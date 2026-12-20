@@ -1,4 +1,4 @@
-const APP_VERSION = '1.10.0';
+const APP_VERSION = '1.11.0';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -947,7 +947,7 @@ function playSegment(index, autoplay = true) {
 function getPreviewSrcForSegment(seg) {
   if (!seg) return '';
   if (seg.type === 'image' && seg.imageSrc) return seg.imageSrc;
-  if (seg.videoId) return getSegmentThumbnailUrl(seg.videoId, seg.thumbTime, seg.thumbDuration);
+  if (seg.videoId) return getSegmentThumbnailUrl(seg.videoId, seg.thumbTime, seg.thumbDuration, seg.thumbDataUrl, seg.thumbStill);
   return '';
 }
 
@@ -1471,9 +1471,33 @@ function reorderSegment(fromIdx, toIdx) {
   broadcastState();
 }
 
-function getSegmentThumbnailUrl(videoId, thumbTime = null, thumbDuration = null) {
+let editingThumbDataUrl = null;
+let editingThumbStill = null;
+
+function setThumbStatus(msg, isWarn = false) {
+  const el = document.getElementById('thumbStatusMsg');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.style.color = isWarn ? '#fbbf24' : '#4ade80';
+}
+
+function updateThumbStillButtons() {
+  const activeVal = editingThumbDataUrl ? '' : (editingThumbStill || 'default');
+  document.querySelectorAll('.thumb-still-btn').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.still === activeVal);
+  });
+}
+
+function getSegmentThumbnailUrl(videoId, thumbTime = null, thumbDuration = null, thumbDataUrl = null, thumbStill = null) {
+  if (thumbDataUrl) return thumbDataUrl;
   if (!videoId) return '';
   const id = encodeURIComponent(videoId);
+  if (thumbStill === '1' || thumbStill === '2' || thumbStill === '3') {
+    return `https://i.ytimg.com/vi/${id}/${thumbStill}.jpg`;
+  }
+  if (thumbStill === 'default') {
+    return `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+  }
   if (thumbTime === null || thumbTime === undefined || thumbTime === '' || Number.isNaN(Number(thumbTime))) {
     return `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
   }
@@ -1488,12 +1512,37 @@ function getSegmentThumbnailUrl(videoId, thumbTime = null, thumbDuration = null)
   return `https://i.ytimg.com/vi/${id}/${frameIdx}.jpg`;
 }
 
+function resizeImageBlobToDataUrl(blob, maxWidth = 480, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const scale = Math.min(1, maxWidth / Math.max(1, im.width));
+        const w = Math.max(1, Math.round(im.width * scale));
+        const h = Math.max(1, Math.round(im.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(im, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      im.onerror = reject;
+      im.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
 function updateInputThumbPreview() {
   const img = document.getElementById('inputThumbPreview');
   const hint = document.getElementById('inputThumbPreviewHint');
   if (!img || !hint) return;
+  updateThumbStillButtons();
   const videoId = extractVideoId(document.getElementById('inputUrl').value);
-  if (!videoId) {
+  if (!videoId && !editingThumbDataUrl) {
     img.hidden = true;
     img.removeAttribute('src');
     hint.hidden = false;
@@ -1502,18 +1551,44 @@ function updateInputThumbPreview() {
   }
   const rawThumb = document.getElementById('inputThumbTime').value.trim();
   const parsed = rawThumb ? parseTimeInput(rawThumb) : null;
-  const url = getSegmentThumbnailUrl(videoId, parsed, previewDuration || null);
+  const url = getSegmentThumbnailUrl(videoId, parsed, previewDuration || null, editingThumbDataUrl, editingThumbStill);
   img.src = url;
   img.hidden = false;
   hint.hidden = true;
 }
 
-function setThumbFromPreview() {
+async function setThumbFromPreview() {
   const input = document.getElementById('inputThumbTime');
   if (!input) return;
   if (!previewPlayerReady || !previewPlayer || typeof previewPlayer.getCurrentTime !== 'function') return;
-  const t = previewPlayer.getCurrentTime();
-  input.value = formatTime(Math.max(0, Math.round(t)));
+  const t = Math.max(0, previewPlayer.getCurrentTime());
+  input.value = formatTime(Math.round(t));
+  const videoId = extractVideoId(document.getElementById('inputUrl').value);
+  if (!videoId) {
+    updateInputThumbPreview();
+    return;
+  }
+  setThumbStatus('프레임 추출 중...', true);
+  try {
+    const resp = await fetch('/api/extract-thumb', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ videoId, time: t })
+    });
+    const data = await resp.json();
+    if (data && data.ok && data.dataUrl) {
+      editingThumbDataUrl = data.dataUrl;
+      editingThumbStill = null;
+      setThumbStatus('정확한 프레임 추출 완료!', false);
+      updateInputThumbPreview();
+      return;
+    }
+    setThumbStatus(data && data.error ? data.error : '자동 추출 실패 — Ctrl+V 또는 이미지 업로드를 사용해 주세요.', true);
+  } catch (e) {
+    setThumbStatus('로컬 서버 없음 — Win+Shift+S 캡처 후 Ctrl+V 또는 이미지 업로드 가능', true);
+  }
+  editingThumbDataUrl = null;
+  editingThumbStill = null;
   updateInputThumbPreview();
 }
 
@@ -1592,7 +1667,7 @@ function renderSegmentListOnly() {
         <span class="flow-arrow" aria-hidden="true">→</span>
       `;
     } else {
-      const thumbUrl = getSegmentThumbnailUrl(item.videoId, item.thumbTime, item.thumbDuration);
+      const thumbUrl = getSegmentThumbnailUrl(item.videoId, item.thumbTime, item.thumbDuration, item.thumbDataUrl, item.thumbStill);
       const hasCustomThumb = item.thumbTime !== null && item.thumbTime !== undefined && item.thumbTime !== '' && !Number.isNaN(Number(item.thumbTime));
       li.innerHTML = `
         <span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span>
@@ -2262,6 +2337,9 @@ function openSegmentModal(segIdx = null) {
       seg.thumbTime !== null && seg.thumbTime !== undefined && seg.thumbTime !== ''
         ? formatTime(Number(seg.thumbTime))
         : '';
+    editingThumbDataUrl = seg.thumbDataUrl || null;
+    editingThumbStill = seg.thumbStill || null;
+    setThumbStatus(editingThumbDataUrl ? '사용자 지정 이미지 사용 중' : '', false);
     updateInputThumbPreview();
     loadPreviewPlayer(seg.videoId, seg.start);
   } else {
@@ -2270,6 +2348,9 @@ function openSegmentModal(segIdx = null) {
     form.reset();
     document.getElementById('inputUseCaptions').checked = false;
     document.getElementById('inputThumbTime').value = '';
+    editingThumbDataUrl = null;
+    editingThumbStill = null;
+    setThumbStatus('', false);
     updateInputThumbPreview();
   }
   dialog.showModal();
@@ -2434,7 +2515,52 @@ document.getElementById('inputSetThumbBtn')?.addEventListener('click', setThumbF
 document.getElementById('clearThumbBtn')?.addEventListener('click', () => {
   const input = document.getElementById('inputThumbTime');
   if (input) input.value = '';
+  editingThumbDataUrl = null;
+  editingThumbStill = 'default';
+  setThumbStatus('기본 썸네일로 초기화됨', false);
   updateInputThumbPreview();
+});
+document.getElementById('inputThumbFile')?.addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  try {
+    editingThumbDataUrl = await resizeImageBlobToDataUrl(file);
+    editingThumbStill = null;
+    setThumbStatus('이미지 업로드 완료!', false);
+    updateInputThumbPreview();
+  } catch (err) {
+    setThumbStatus('이미지 읽기 실패', true);
+  }
+  e.target.value = '';
+});
+document.querySelectorAll('.thumb-still-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    editingThumbDataUrl = null;
+    editingThumbStill = btn.dataset.still || 'default';
+    setThumbStatus('', false);
+    updateInputThumbPreview();
+  });
+});
+document.addEventListener('paste', async (e) => {
+  if (!dialog || !dialog.open) return;
+  const items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type && item.type.startsWith('image/')) {
+      const blob = item.getAsFile();
+      if (!blob) continue;
+      e.preventDefault();
+      try {
+        editingThumbDataUrl = await resizeImageBlobToDataUrl(blob);
+        editingThumbStill = null;
+        setThumbStatus('클립보드 이미지 붙여넣기 완료!', false);
+        updateInputThumbPreview();
+      } catch (err) {
+        setThumbStatus('클립보드 이미지 처리 실패', true);
+      }
+      return;
+    }
+  }
 });
 document.getElementById('inputThumbTime')?.addEventListener('input', updateInputThumbPreview);
 document.getElementById('inputUrl')?.addEventListener('input', updateInputThumbPreview);
@@ -2489,7 +2615,9 @@ document.getElementById('addSegmentForm').addEventListener('submit', (e) => {
       title,
       useCaptions,
       thumbTime,
-      thumbDuration
+      thumbDuration,
+      thumbDataUrl: editingThumbDataUrl || null,
+      thumbStill: editingThumbDataUrl ? null : (editingThumbStill || null)
     };
     targetIdx = editingSegmentIndex;
   } else {
@@ -2502,7 +2630,9 @@ document.getElementById('addSegmentForm').addEventListener('submit', (e) => {
       title,
       useCaptions,
       thumbTime,
-      thumbDuration
+      thumbDuration,
+      thumbDataUrl: editingThumbDataUrl || null,
+      thumbStill: editingThumbDataUrl ? null : (editingThumbStill || null)
     });
   }
 

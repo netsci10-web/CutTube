@@ -25,7 +25,7 @@
       <div>
         <div class="brand-title-row">
           <h1>튜브컷컷</h1>
-          <span class="version-badge" id="appVersionBadge">v1.10.0</span>
+          <span class="version-badge" id="appVersionBadge">v1.11.0</span>
         </div>
         <p class="subtitle">여러 유튜버의 핵심 구간을 엮어 만드는 인터랙티브 웹 교재</p>
       </div>
@@ -372,17 +372,29 @@
       </div>
 
       <div class="thumb-setting-row">
-        <label class="thumb-time-label">
-          썸네일 시간 (비우면 영상 기본 썸네일)
+        <div class="thumb-time-label field-group">
+          <span class="field-label">썸네일 설정 (자동 추출 · Ctrl+V 붙여넣기 · 이미지 업로드)</span>
           <div class="time-input-row">
-            <input type="text" id="inputThumbTime" placeholder="예: 2:15 (비움 = 기본 썸네일)" />
-            <button type="button" id="inputSetThumbBtn" class="btn btn-secondary btn-sm btn-order-icon" title="미리보기 현재 시간을 썸네일로 설정" aria-label="미리보기 현재 시간을 썸네일로 설정">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+            <input type="text" id="inputThumbTime" placeholder="예: 1:08 (비움 = 기본 썸네일)" />
+            <button type="button" id="inputSetThumbBtn" class="btn btn-secondary btn-sm btn-order-icon" title="현재 시간 프레임 자동 추출 (로컬 서버 ffmpeg/yt-dlp)" aria-label="현재 시간 프레임 자동 추출">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
             </button>
-            <button type="button" id="clearThumbBtn" class="btn btn-secondary btn-sm btn-order-icon" title="썸네일 시간 비우기 (기본 썸네일 사용)" aria-label="썸네일 시간 비우기">✕</button>
+            <label class="btn btn-secondary btn-sm btn-order-icon file-btn" title="썸네일 이미지 파일 업로드" aria-label="썸네일 이미지 파일 업로드">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+              <input type="file" id="inputThumbFile" accept="image/*" hidden />
+            </label>
+            <button type="button" id="clearThumbBtn" class="btn btn-secondary btn-sm btn-order-icon" title="썸네일 초기화 (기본 썸네일 사용)" aria-label="썸네일 초기화">✕</button>
           </div>
-        </label>
-        <div class="input-thumb-preview-wrap" title="썸네일 미리보기">
+          <div class="thumb-preset-row">
+            <span class="thumb-preset-label">기본 스틸:</span>
+            <button type="button" class="btn btn-secondary btn-sm thumb-still-btn is-active" data-still="default">기본</button>
+            <button type="button" class="btn btn-secondary btn-sm thumb-still-btn" data-still="1">1</button>
+            <button type="button" class="btn btn-secondary btn-sm thumb-still-btn" data-still="2">2</button>
+            <button type="button" class="btn btn-secondary btn-sm thumb-still-btn" data-still="3">3</button>
+            <span id="thumbStatusMsg" class="thumb-status-msg"></span>
+          </div>
+        </div>
+        <div class="input-thumb-preview-wrap" title="썸네일 미리보기 (Ctrl+V로 이미지 붙여넣기 가능)">
           <img id="inputThumbPreview" class="input-thumb-preview" alt="썸네일 미리보기" hidden />
           <span id="inputThumbPreviewHint" class="input-thumb-hint">기본 썸네일</span>
         </div>
@@ -650,7 +662,7 @@
       <div class="settings-card">
         <div class="settings-row">
           <span>현재 앱 버전</span>
-          <strong id="settingsCurrentVersion">v1.10.0</strong>
+          <strong id="settingsCurrentVersion">v1.11.0</strong>
         </div>
         <div class="settings-row">
           <span>파일 호환 스키마</span>

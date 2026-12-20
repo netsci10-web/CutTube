@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import re
@@ -67,6 +68,65 @@ def apply_github_update() -> dict:
 ROOT_DIR = BUNDLED_DIR
 COMMAND_QUEUE = []
 LATEST_STATE = {}
+
+
+def find_ffmpeg_exe() -> str:
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    try:
+        import imageio_ffmpeg  # type: ignore
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return ""
+
+
+def extract_youtube_frame(video_id: str, seconds: float) -> dict:
+    if not re.fullmatch(r"[a-zA-Z0-9_-]{11}", video_id):
+        return {"ok": False, "error": "유효하지 않은 유튜브 영상 ID입니다."}
+    sec = max(0.0, float(seconds or 0.0))
+    yt_dlp_exe = shutil.which("yt-dlp")
+    ffmpeg_exe = find_ffmpeg_exe()
+    if not ffmpeg_exe:
+        return {
+            "ok": False,
+            "missing": "ffmpeg",
+            "error": "로컬 PC에 ffmpeg가 없어 자동 추출이 불가합니다. Win+Shift+S 캡처 후 Ctrl+V 또는 이미지 업로드를 사용해 주세요.",
+        }
+    yt_cmd = [yt_dlp_exe] if yt_dlp_exe else [sys.executable, "-m", "yt_dlp"]
+    watch_url = f"https://www.youtube.com/watch?v={video_id}"
+    try:
+        url_proc = subprocess.run(
+            yt_cmd + ["-f", "best[height<=480]/best[ext=mp4]/best", "-g", watch_url],
+            capture_output=True,
+            text=True,
+            timeout=25,
+        )
+        if url_proc.returncode != 0 or not url_proc.stdout.strip():
+            return {"ok": False, "error": "영상 스트림 주소를 가져오지 못했습니다. (yt-dlp 오류)"}
+        stream_url = url_proc.stdout.strip().splitlines()[0]
+        ff_proc = subprocess.run(
+            [
+                ffmpeg_exe,
+                "-hide_banner",
+                "-loglevel", "error",
+                "-ss", f"{sec:.2f}",
+                "-i", stream_url,
+                "-frames:v", "1",
+                "-vf", "scale=480:-2",
+                "-q:v", "4",
+                "-f", "image2",
+                "pipe:1",
+            ],
+            capture_output=True,
+            timeout=25,
+        )
+        if ff_proc.returncode != 0 or not ff_proc.stdout:
+            return {"ok": False, "error": "프레임 추출에 실패했습니다."}
+        b64 = base64.b64encode(ff_proc.stdout).decode("ascii")
+        return {"ok": True, "dataUrl": f"data:image/jpeg;base64,{b64}"}
+    except Exception as exc:
+        return {"ok": False, "error": f"프레임 추출 실패: {exc}"}
 
 
 def fetch_youtube_metadata(video_id: str) -> dict:
@@ -195,6 +255,18 @@ class CuratorHandler(SimpleHTTPRequestHandler):
                 self._send_json(200, result)
             except Exception as exc:
                 self._send_json(500, {"ok": False, "error": str(exc)})
+            return
+        if parsed.path == "/api/extract-thumb":
+            length = int(self.headers.get("Content-Length", "0") or 0)
+            raw_body = self.rfile.read(length)
+            try:
+                req_data = json.loads(raw_body.decode("utf-8"))
+                video_id = (req_data.get("videoId") or "").strip()
+                time_sec = float(req_data.get("time", 0) or 0)
+                result = extract_youtube_frame(video_id, time_sec)
+                self._send_json(200, result)
+            except Exception as exc:
+                self._send_json(200, {"ok": False, "error": str(exc)})
             return
         self._send_json(404, {"error": "Not found"})
 
