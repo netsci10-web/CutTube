@@ -1047,13 +1047,15 @@ body.app-fullscreen-fallback .layout {
   transition: border-color 0.15s ease, transform 0.1s ease;
 }
 
-.segment-item:hover {
-  border-color: var(--accent);
-}
-
 .segment-item.active {
   border-color: var(--accent);
   background: rgba(91, 140, 255, 0.14);
+}
+
+.segment-item:hover,
+.segment-item.is-pause:hover,
+.segment-item.is-timer:hover {
+  border-color: #facc15;
 }
 
 .segment-info {
