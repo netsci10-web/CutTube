@@ -932,6 +932,18 @@ body.app-fullscreen-fallback .layout {
   border-color: #a855f7;
 }
 
+.segment-list.view-list .segment-item.is-pause .segment-info,
+.segment-list.view-list .segment-item.is-timer .segment-info,
+.segment-list.view-list .segment-item.is-transition .segment-info {
+  text-align: center;
+}
+
+.segment-list.view-list .segment-item.is-pause .segment-meta,
+.segment-list.view-list .segment-item.is-timer .segment-meta,
+.segment-list.view-list .segment-item.is-transition .segment-meta {
+  justify-content: center;
+}
+
 .segment-item.is-pause {
   background: rgba(245, 158, 11, 0.15);
   border-left: 3px solid #f59e0b;

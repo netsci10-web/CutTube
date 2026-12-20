@@ -1,5 +1,5 @@
 {
-  "version": "1.9.13",
+  "version": "1.9.14",
   "schemaVersion": 2,
-  "notes": "그림 추가 및 영상 추가 버튼 배경색 통일(btn-primary)"
+  "notes": "리스트형 보기에서 일시정지/타이머/장면전환 항목의 텍스트 가운데 정렬"
 }
