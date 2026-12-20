@@ -1,4 +1,4 @@
-const APP_VERSION = '1.7.6';
+const APP_VERSION = '1.7.7';
 
 let confirmResolver = null;
 function showConfirmDialog(message) {
@@ -3076,7 +3076,7 @@ document.getElementById('cancelTransitionBtn')?.addEventListener('click', () => 
 document.getElementById('transitionForm')?.addEventListener('submit', (e) => {
   e.preventDefault();
   const effect = document.getElementById('inputTransitionEffect').value;
-  const duration = Math.max(0.3, Math.min(5, Math.round((Number(document.getElementById('inputTransitionDuration').value) || 1) * 10) / 10));
+  const duration = Math.max(0.1, Math.min(10, Math.round((Number(document.getElementById('inputTransitionDuration').value) || 1) * 10) / 10));
   const title = TRANSITION_LABELS[effect] || '장면 전환';
   if (editingTransitionIndex !== null && lesson.segments[editingTransitionIndex]) {
     lesson.segments[editingTransitionIndex] = {
