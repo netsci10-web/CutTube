@@ -1,5 +1,5 @@
 {
-  "version": "1.1.1",
+  "version": "1.1.2",
   "schemaVersion": 2,
-  "notes": "YouTube IFrame API 초기화 타이밍(영상 미재생) 버그 수정"
+  "notes": "실행 파일 브라우저 주소를 localhost로 열어 YouTube 임베드 재생 오류(127.0.0.1 차단) 해결"
 }

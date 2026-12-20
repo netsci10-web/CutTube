@@ -213,7 +213,7 @@ if __name__ == "__main__":
         server = ThreadingHTTPServer(("127.0.0.1", 0), CuratorHandler)
         port = server.server_address[1]
 
-    url = f"http://127.0.0.1:{port}/"
+    url = f"http://localhost:{port}/"
     print(f"Serving TubeCutCut on {url}")
     if getattr(sys, "frozen", False) and "--no-browser" not in sys.argv:
         print("브라우저에서 튜브컷컷을 엽니다. (이 창을 닫으면 서버가 종료됩니다.)")
