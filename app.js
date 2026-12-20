@@ -1,4 +1,4 @@
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 const FILE_SCHEMA_VERSION = 2;
 const GITHUB_VERSION_URL = 'https://raw.githubusercontent.com/netsci10-web/TubeCutCut/main/version.json';
 const STORAGE_KEY = 'tube_curator_files_v2';
@@ -1093,7 +1093,7 @@ function renderSegmentListOnly() {
           <div class="segment-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
           <div class="segment-meta">
             <span class="segment-meta-channel">${escapeHtml(item.channel)}</span>
-            <span>• ${formatTime(item.start)}~${formatTime(item.end)}</span>
+            <span>• ${formatTime(item.start)}~${formatTime(item.end)} (${formatTime(getItemDuration(item))})</span>
           </div>
         </div>
         <div class="file-actions">
