@@ -116,6 +116,26 @@ function syncFromState(state) {
   }
   if (!seg) return;
 
+  let imgOverlay = document.getElementById('imageOverlay');
+  if (seg.type === 'image' && seg.imageSrc) {
+    if (!imgOverlay) {
+      imgOverlay = document.createElement('div');
+      imgOverlay.id = 'imageOverlay';
+      imgOverlay.className = 'image-overlay';
+      imgOverlay.innerHTML = '<img id="imageOverlayImg" class="image-overlay-img" alt="" />';
+      document.body.appendChild(imgOverlay);
+    }
+    const imgEl = document.getElementById('imageOverlayImg');
+    if (imgEl && imgEl.src !== seg.imageSrc) imgEl.src = seg.imageSrc;
+    imgOverlay.hidden = false;
+    if (playerReady && player && typeof player.pauseVideo === 'function') {
+      player.pauseVideo();
+    }
+    return;
+  } else if (imgOverlay) {
+    imgOverlay.hidden = true;
+  }
+
   if (seg.type === 'pause' || seg.type === 'timer' || !seg.videoId) {
     if (playerReady && player && typeof player.pauseVideo === 'function') {
       player.pauseVideo();

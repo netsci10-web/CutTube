@@ -1,4 +1,6 @@
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
+let editingImageIndex = null;
+let pendingImageDataUrl = '';
 const TRANSITION_LABELS = {
   fade: '페이드',
   flash: '화이트 플래시',
@@ -36,7 +38,17 @@ const syncChannel = new BroadcastChannel('tube-curator-sync');
 
 function normalizeSegmentItem(rawSeg, idx = 0) {
   const s = rawSeg && typeof rawSeg === 'object' ? rawSeg : {};
-  const rawType = s.type === 'pause' || s.type === 'timer' || s.type === 'transition' ? s.type : 'video';
+  const rawType = s.type === 'pause' || s.type === 'timer' || s.type === 'transition' || s.type === 'image' ? s.type : 'video';
+  if (rawType === 'image') {
+    const dur = Math.max(0, Number(s.duration ?? 5) || 0);
+    return {
+      id: s.id || `seg-${Date.now()}-${idx}`,
+      type: 'image',
+      imageSrc: typeof s.imageSrc === 'string' ? s.imageSrc : '',
+      duration: Math.round(dur),
+      title: s.title || s.name || '그림 자료'
+    };
+  }
   if (rawType === 'transition') {
     const effect = TRANSITION_LABELS[s.effect] ? s.effect : 'fade';
     const dur = Math.max(0.3, Math.min(5, Number(s.duration ?? 1) || 1));
@@ -362,6 +374,7 @@ function getItemDuration(item) {
   if (item.type === 'pause') return 0;
   if (item.type === 'timer') return Math.max(1, Number(item.duration) || 5);
   if (item.type === 'transition') return Math.max(0.3, Math.min(5, Number(item.duration) || 1));
+  if (item.type === 'image') return Math.max(0, Number(item.duration) || 0);
   return Math.max(1, item.end - item.start);
 }
 
@@ -706,8 +719,14 @@ function handleSegmentEnd() {
 
 function handlePlayPauseClick() {
   const seg = lesson.segments[currentIndex];
+  updateImageOverlay(seg);
   updateVideoStatusBadge(seg);
-  if (seg && seg.type === 'pause') {
+  if (seg && seg.type === 'image') {
+    document.getElementById('currentChannel').textContent = '🖼 그림 자료';
+    document.getElementById('currentSegmentTitle').textContent = seg.title;
+    const dur = getItemDuration(seg);
+    document.getElementById('currentTimeRange').textContent = dur > 0 ? `표시 시간: ${formatTime(dur)}` : '다음 구간 버튼을 눌러 진행';
+  } else if (seg && seg.type === 'pause') {
     if (currentIndex < lesson.segments.length - 1) {
       playSegment(currentIndex + 1, true);
     }
@@ -776,6 +795,18 @@ function playTransitionEffect(effect, duration) {
   return dur;
 }
 
+function updateImageOverlay(seg) {
+  const overlay = document.getElementById('imageOverlay');
+  const img = document.getElementById('imageOverlayImg');
+  if (!overlay || !img) return;
+  if (seg && seg.type === 'image' && seg.imageSrc) {
+    if (img.src !== seg.imageSrc) img.src = seg.imageSrc;
+    overlay.hidden = false;
+  } else {
+    overlay.hidden = true;
+  }
+}
+
 function playSegmentAt(index, targetTime, autoplay = true) {
   if (index < 0 || index >= lesson.segments.length) return;
   stopWaitTimer();
@@ -785,6 +816,24 @@ function playSegmentAt(index, targetTime, autoplay = true) {
   }
   currentIndex = index;
   const seg = lesson.segments[index];
+
+  if (seg.type === 'image') {
+    if (playerReady && player && typeof player.pauseVideo === 'function') {
+      player.pauseVideo();
+    }
+    waitTimerElapsed = 0;
+    updateImageOverlay(seg);
+    renderUI();
+    updateProgressDisplay(0);
+    broadcastState();
+    const dur = getItemDuration(seg);
+    if (dur > 0 && autoplay) {
+      startTimerCountdown(seg);
+    } else {
+      updatePlayPauseButton(false);
+    }
+    return;
+  }
 
   if (seg.type === 'transition') {
     if (playerReady && player && typeof player.pauseVideo === 'function') {
@@ -1241,6 +1290,22 @@ function renderSegmentListOnly() {
         </div>
         <span class="flow-arrow" aria-hidden="true">→</span>
       `;
+    } else if (item.type === 'image') {
+      const dur = getItemDuration(item);
+      const desc = dur > 0 ? `🖼 그림 • ${formatTime(dur)}` : '🖼 그림 • 수동 진행';
+      li.innerHTML = `
+        <span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span>
+        ${item.imageSrc ? `<div class="segment-thumb-wrap"><img class="segment-thumb" src="${escapeHtml(item.imageSrc)}" alt="" loading="lazy" /></div>` : ''}
+        <div class="segment-info">
+          <div class="segment-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
+          <div class="segment-meta"><span>${desc}</span></div>
+        </div>
+        <div class="file-actions">
+          <button class="btn-item-edit btn-edit-seg" title="그림 편집" aria-label="그림 편집">${EDIT_ICON_SVG}</button>
+          <button class="btn-delete" title="그림 삭제" aria-label="그림 삭제">✕</button>
+        </div>
+        <span class="flow-arrow" aria-hidden="true">→</span>
+      `;
     } else {
       const thumbUrl = getSegmentThumbnailUrl(item.videoId, item.thumbTime, item.thumbDuration);
       const hasCustomThumb = item.thumbTime !== null && item.thumbTime !== undefined && item.thumbTime !== '' && !Number.isNaN(Number(item.thumbTime));
@@ -1318,6 +1383,10 @@ function renderSegmentListOnly() {
           openTransitionModal(idx);
           return;
         }
+        if (item.type === 'image') {
+          openImageModal(idx);
+          return;
+        }
         openSegmentModal(idx);
         return;
       }
@@ -1389,8 +1458,14 @@ function renderUI() {
   document.getElementById('noteBody').innerHTML = formatNoteHtml(lesson.note);
 
   const seg = lesson.segments[currentIndex];
+  updateImageOverlay(seg);
   updateVideoStatusBadge(seg);
-  if (seg && seg.type === 'pause') {
+  if (seg && seg.type === 'image') {
+    document.getElementById('currentChannel').textContent = '🖼 그림 자료';
+    document.getElementById('currentSegmentTitle').textContent = seg.title;
+    const dur = getItemDuration(seg);
+    document.getElementById('currentTimeRange').textContent = dur > 0 ? `표시 시간: ${formatTime(dur)}` : '다음 구간 버튼을 눌러 진행';
+  } else if (seg && seg.type === 'pause') {
     document.getElementById('currentChannel').textContent = '⏸ 일시정지';
     document.getElementById('currentSegmentTitle').textContent = seg.title;
     document.getElementById('currentTimeRange').textContent = '다음 구간 버튼을 눌러 진행';
@@ -2948,6 +3023,113 @@ document.getElementById('transitionForm')?.addEventListener('submit', (e) => {
   }
   saveLesson();
   transitionDialog?.close();
+  renderUI();
+  broadcastState();
+});
+
+const imageDialog = document.getElementById('imageDialog');
+function updateImageModalPreview(src) {
+  const img = document.getElementById('inputImagePreview');
+  const hint = document.getElementById('inputImagePreviewHint');
+  if (!img || !hint) return;
+  if (src) {
+    img.src = src;
+    img.hidden = false;
+    hint.hidden = true;
+  } else {
+    img.hidden = true;
+    img.removeAttribute('src');
+    hint.hidden = false;
+  }
+}
+
+function openImageModal(segIdx = null) {
+  editingImageIndex = segIdx;
+  pendingImageDataUrl = '';
+  const titleEl = document.getElementById('imageModalTitle');
+  const submitBtn = document.getElementById('submitImageBtn');
+  const titleInput = document.getElementById('inputImageTitle');
+  const urlInput = document.getElementById('inputImageUrl');
+  const fileInput = document.getElementById('inputImageFile');
+  const durInput = document.getElementById('inputImageDuration');
+  if (fileInput) fileInput.value = '';
+
+  if (segIdx !== null && lesson.segments[segIdx] && lesson.segments[segIdx].type === 'image') {
+    const seg = lesson.segments[segIdx];
+    titleEl.textContent = '그림 편집';
+    submitBtn.textContent = '수정 저장';
+    titleInput.value = seg.title || '그림 자료';
+    if (seg.imageSrc && seg.imageSrc.startsWith('data:')) {
+      pendingImageDataUrl = seg.imageSrc;
+      urlInput.value = '';
+    } else {
+      urlInput.value = seg.imageSrc || '';
+    }
+    durInput.value = String(getItemDuration(seg));
+    updateImageModalPreview(seg.imageSrc || '');
+  } else {
+    titleEl.textContent = '그림 추가';
+    submitBtn.textContent = '추가';
+    titleInput.value = '그림 자료';
+    urlInput.value = '';
+    durInput.value = '5';
+    updateImageModalPreview('');
+  }
+  imageDialog?.showModal();
+}
+
+document.getElementById('addImageItemBtn')?.addEventListener('click', () => openImageModal(null));
+document.getElementById('closeImageBtn')?.addEventListener('click', () => imageDialog?.close());
+document.getElementById('cancelImageBtn')?.addEventListener('click', () => imageDialog?.close());
+document.getElementById('inputImageFile')?.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    pendingImageDataUrl = String(reader.result || '');
+    document.getElementById('inputImageUrl').value = '';
+    updateImageModalPreview(pendingImageDataUrl);
+  };
+  reader.readAsDataURL(file);
+});
+document.getElementById('inputImageUrl')?.addEventListener('input', (e) => {
+  const val = e.target.value.trim();
+  if (val) {
+    pendingImageDataUrl = '';
+    updateImageModalPreview(val);
+  } else {
+    updateImageModalPreview(pendingImageDataUrl);
+  }
+});
+document.getElementById('imageForm')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const title = document.getElementById('inputImageTitle').value.trim() || '그림 자료';
+  const urlVal = document.getElementById('inputImageUrl').value.trim();
+  const imageSrc = pendingImageDataUrl || urlVal;
+  if (!imageSrc) {
+    alert('이미지 파일을 선택하거나 이미지 URL을 입력해 주세요.');
+    return;
+  }
+  const duration = Math.max(0, Math.round(Number(document.getElementById('inputImageDuration').value) || 0));
+  if (editingImageIndex !== null && lesson.segments[editingImageIndex]) {
+    lesson.segments[editingImageIndex] = {
+      ...lesson.segments[editingImageIndex],
+      type: 'image',
+      title,
+      imageSrc,
+      duration
+    };
+  } else {
+    lesson.segments.push({
+      id: `seg-${Date.now()}`,
+      type: 'image',
+      title,
+      imageSrc,
+      duration
+    });
+  }
+  saveLesson();
+  imageDialog?.close();
   renderUI();
   broadcastState();
 });
