@@ -21,7 +21,7 @@
       <div>
         <div class="brand-title-row">
           <h1>튜브컷컷</h1>
-          <span class="version-badge" id="appVersionBadge">v1.0.3</span>
+          <span class="version-badge" id="appVersionBadge">v1.0.4</span>
         </div>
         <p class="subtitle">여러 유튜버의 핵심 구간을 엮어 만드는 인터랙티브 웹 교재</p>
       </div>
@@ -291,7 +291,10 @@
           </div>
           <div class="preview-range-track" id="previewRangeTrack">
             <div class="preview-range-selection" id="previewRangeSelection"></div>
-            <div class="preview-playhead" id="previewPlayhead"></div>
+            <div class="preview-playhead" id="previewPlayhead" title="현재 재생 위치 (우클릭: 시작/종료 시간 설정)">
+              <span class="preview-playhead-time" id="previewPlayheadTime">0:00</span>
+              <span class="preview-playhead-dot" aria-hidden="true">▼</span>
+            </div>
             <button type="button" id="previewStartHandle" class="preview-handle preview-handle-start" title="좌우로 드래그해 시작 시간 설정" aria-label="시작 시간 조절">▶</button>
             <button type="button" id="previewEndHandle" class="preview-handle preview-handle-end" title="좌우로 드래그해 종료 시간 설정" aria-label="종료 시간 조절">◀</button>
           </div>
@@ -304,11 +307,11 @@
             <button type="button" id="previewFwd10Btn" class="btn btn-secondary btn-sm" title="10초 앞으로">10초 ▶</button>
           </div>
           <div class="preview-set-times">
-            <button type="button" id="setStartFromPreviewBtn" class="btn btn-secondary btn-sm btn-order-icon" title="현재 재생 시간을 시작 시간으로 설정" aria-label="현재 재생 시간을 시작 시간으로 설정">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M4 5h2v14H4V5zm4 7l9-6v12l-9-6z"/></svg>
+            <button type="button" id="setStartFromPreviewBtn" class="btn btn-secondary btn-sm btn-order-icon" title="현재 재생 시간을 시작 시간(▶)으로 설정" aria-label="현재 재생 시간을 시작 시간으로 설정">
+              <span class="handle-icon-dot is-start">▶</span>
             </button>
-            <button type="button" id="setEndFromPreviewBtn" class="btn btn-secondary btn-sm btn-order-icon" title="현재 재생 시간을 종료 시간으로 설정" aria-label="현재 재생 시간을 종료 시간으로 설정">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18 5h2v14h-2V5zM7 6l9 6-9 6V6z"/></svg>
+            <button type="button" id="setEndFromPreviewBtn" class="btn btn-secondary btn-sm btn-order-icon" title="현재 재생 시간을 종료 시간(◀)으로 설정" aria-label="현재 재생 시간을 종료 시간으로 설정">
+              <span class="handle-icon-dot is-end">◀</span>
             </button>
           </div>
         </div>
@@ -355,6 +358,16 @@
         <button type="submit" class="btn btn-primary">재생목록에 추가</button>
       </div>
     </form>
+    <div id="playheadContextMenu" class="playhead-context-menu" hidden>
+      <button type="button" id="ctxSetStartBtn" class="playhead-ctx-item">
+        <span class="handle-icon-dot is-start">▶</span>
+        <span>시작 시간으로 설정</span>
+      </button>
+      <button type="button" id="ctxSetEndBtn" class="playhead-ctx-item">
+        <span class="handle-icon-dot is-end">◀</span>
+        <span>종료 시간으로 설정</span>
+      </button>
+    </div>
   </dialog>
 
   <dialog id="editFileDialog" class="modal">
@@ -448,7 +461,7 @@
       <div class="settings-card">
         <div class="settings-row">
           <span>현재 앱 버전</span>
-          <strong id="settingsCurrentVersion">v1.0.3</strong>
+          <strong id="settingsCurrentVersion">v1.0.4</strong>
         </div>
         <div class="settings-row">
           <span>파일 호환 스키마</span>

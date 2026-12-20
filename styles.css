@@ -900,7 +900,7 @@ body.app-fullscreen-fallback .layout {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 999px;
-  margin: 4px 8px;
+  margin: 22px 8px 6px;
   cursor: pointer;
 }
 
@@ -914,11 +914,109 @@ body.app-fullscreen-fallback .layout {
 
 .preview-playhead {
   position: absolute;
-  top: -2px;
-  bottom: -2px;
-  width: 2px;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  transform: translateX(-50%);
+  background: #facc15;
+  border-radius: 999px;
+  pointer-events: auto;
+  cursor: context-menu;
+  z-index: 3;
+}
+
+.preview-playhead::before {
+  content: "";
+  position: absolute;
+  inset: -6px -8px;
+}
+
+.preview-playhead-dot {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.7rem;
+  line-height: 1;
+  color: #facc15;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+.preview-playhead-time {
+  position: absolute;
+  top: -25px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #fef08a;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(250, 204, 21, 0.6);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.handle-icon-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid #fff;
+  color: #fff;
+  font-size: 0.6rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.handle-icon-dot.is-start {
+  background: var(--accent);
+}
+
+.handle-icon-dot.is-end {
   background: var(--success);
-  pointer-events: none;
+}
+
+.playhead-context-menu {
+  position: fixed;
+  z-index: 9999;
+  min-width: 176px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.playhead-context-menu[hidden] {
+  display: none;
+}
+
+.playhead-ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.playhead-ctx-item:hover {
+  background: rgba(91, 140, 255, 0.18);
 }
 
 .preview-handle {

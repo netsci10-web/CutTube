@@ -1,4 +1,4 @@
-const APP_VERSION = '1.0.3';
+const APP_VERSION = '1.0.4';
 const FILE_SCHEMA_VERSION = 2;
 const GITHUB_VERSION_URL = 'https://raw.githubusercontent.com/netsci10-web/TubeCutCut/main/version.json';
 const STORAGE_KEY = 'tube_curator_files_v2';
@@ -1540,7 +1540,9 @@ function updatePreviewRangeUI(currentSec = null) {
 
   if (currentSec !== null) {
     const playhead = document.getElementById('previewPlayhead');
+    const playheadTime = document.getElementById('previewPlayheadTime');
     if (playhead) playhead.style.left = `${Math.min(100, Math.max(0, (currentSec / dur) * 100))}%`;
+    if (playheadTime) playheadTime.textContent = formatTime(Math.max(0, currentSec));
   }
 }
 
@@ -1781,6 +1783,38 @@ function setBoundaryFromPreview(isStart) {
 
 document.getElementById('setStartFromPreviewBtn').addEventListener('click', () => setBoundaryFromPreview(true));
 document.getElementById('setEndFromPreviewBtn').addEventListener('click', () => setBoundaryFromPreview(false));
+
+const playheadContextMenu = document.getElementById('playheadContextMenu');
+const previewPlayheadEl = document.getElementById('previewPlayhead');
+function hidePlayheadContextMenu() {
+  if (playheadContextMenu) playheadContextMenu.hidden = true;
+}
+previewPlayheadEl?.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  if (!playheadContextMenu) return;
+  playheadContextMenu.hidden = false;
+  const menuW = playheadContextMenu.offsetWidth || 180;
+  const menuH = playheadContextMenu.offsetHeight || 88;
+  const left = Math.min(window.innerWidth - menuW - 8, Math.max(8, e.clientX));
+  const top = Math.min(window.innerHeight - menuH - 8, Math.max(8, e.clientY));
+  playheadContextMenu.style.left = `${left}px`;
+  playheadContextMenu.style.top = `${top}px`;
+});
+document.getElementById('ctxSetStartBtn')?.addEventListener('click', () => {
+  setBoundaryFromPreview(true);
+  hidePlayheadContextMenu();
+});
+document.getElementById('ctxSetEndBtn')?.addEventListener('click', () => {
+  setBoundaryFromPreview(false);
+  hidePlayheadContextMenu();
+});
+document.addEventListener('click', (e) => {
+  if (playheadContextMenu && !playheadContextMenu.hidden && !playheadContextMenu.contains(e.target)) {
+    hidePlayheadContextMenu();
+  }
+});
+dialog?.addEventListener('close', hidePlayheadContextMenu);
 document.getElementById('inputSetStartBtn').addEventListener('click', () => setBoundaryFromPreview(true));
 document.getElementById('inputSetEndBtn').addEventListener('click', () => setBoundaryFromPreview(false));
 document.getElementById('closeModalBtn').addEventListener('click', () => {
