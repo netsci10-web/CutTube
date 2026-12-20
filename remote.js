@@ -72,16 +72,19 @@ function playRemoteTransition(effect, duration, token) {
   void overlay.offsetWidth;
   overlay.classList.add(`fx-${effect || 'fade'}`);
   const playerWrap = document.getElementById('remotePlayer');
-  if (effect === 'zoom' && playerWrap) {
-    playerWrap.classList.remove('video-fx-zoom');
+  const videoFxClass = effect === 'zoom' || effect === 'slide-left' || effect === 'slide-right'
+    ? `video-fx-${effect}`
+    : null;
+  if (videoFxClass && playerWrap) {
+    playerWrap.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
     playerWrap.style.setProperty('--fx-dur', `${dur}s`);
     void playerWrap.offsetWidth;
-    playerWrap.classList.add('video-fx-zoom');
+    playerWrap.classList.add(videoFxClass);
   }
   setTimeout(() => {
     overlay.hidden = true;
     overlay.className = 'transition-overlay';
-    if (playerWrap) playerWrap.classList.remove('video-fx-zoom');
+    if (playerWrap) playerWrap.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
   }, dur * 1000 + 80);
 }
 

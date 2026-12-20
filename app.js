@@ -1,4 +1,4 @@
-const APP_VERSION = '1.7.4';
+const APP_VERSION = '1.7.5';
 let editingImageIndex = null;
 let pendingImageDataUrl = '';
 const TRANSITION_LABELS = {
@@ -789,11 +789,14 @@ function playTransitionEffect(effect, duration) {
     overlay.classList.add(`fx-${effect || 'fade'}`);
   }
   const ytEl = document.getElementById('ytPlayer');
-  if (effect === 'zoom' && ytEl) {
-    ytEl.classList.remove('video-fx-zoom');
+  const videoFxClass = effect === 'zoom' || effect === 'slide-left' || effect === 'slide-right'
+    ? `video-fx-${effect}`
+    : null;
+  if (videoFxClass && ytEl) {
+    ytEl.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
     ytEl.style.setProperty('--fx-dur', `${dur}s`);
     void ytEl.offsetWidth;
-    ytEl.classList.add('video-fx-zoom');
+    ytEl.classList.add(videoFxClass);
   }
   setTimeout(() => {
     if (overlay) {
@@ -801,7 +804,7 @@ function playTransitionEffect(effect, duration) {
       overlay.className = 'transition-overlay';
     }
     const curYt = document.getElementById('ytPlayer');
-    if (curYt) curYt.classList.remove('video-fx-zoom');
+    if (curYt) curYt.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
   }, dur * 1000 + 80);
   return dur;
 }
