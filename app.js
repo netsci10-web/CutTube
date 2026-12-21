@@ -1,4 +1,4 @@
-const APP_VERSION = '1.14.3';
+const APP_VERSION = '1.14.4';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -2234,6 +2234,36 @@ function escapeHtml(str) {
 // Tabs
 document.querySelectorAll('.tab-btn').forEach((btn) => {
   btn.addEventListener('click', () => activateTab(btn.dataset.tab));
+});
+
+function goHomeScreen() {
+  document.querySelectorAll('dialog[open]').forEach((dlg) => {
+    try { dlg.close(); } catch (e) {}
+  });
+  fileEditMode = false;
+  playlistEditMode = false;
+  activateTab('files');
+  if (lesson && Array.isArray(lesson.segments) && lesson.segments.length > 0) {
+    playSegment(0, false);
+  } else {
+    if (playerReady && player && typeof player.pauseVideo === 'function') {
+      try { player.pauseVideo(); } catch (e) {}
+    }
+    renderUI();
+    broadcastState();
+  }
+  const fileContainer = document.getElementById('fileGroupContainer');
+  if (fileContainer) fileContainer.scrollTop = 0;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+const brandHomeBtn = document.getElementById('brandHomeBtn');
+brandHomeBtn?.addEventListener('click', goHomeScreen);
+brandHomeBtn?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    goHomeScreen();
+  }
 });
 
 // Navigation buttons
