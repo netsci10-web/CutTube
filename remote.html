@@ -26,6 +26,7 @@
       height: 100vh;
       z-index: 1;
       opacity: 0;
+      overflow: hidden;
       pointer-events: none;
     }
     .remote-slot.is-active {
@@ -36,10 +37,18 @@
       z-index: 14;
       opacity: 1;
     }
-    .remote-slot iframe,
     .remote-slot > div {
       width: 100%;
       height: 100%;
+    }
+    .remote-slot iframe {
+      position: absolute;
+      top: -60px;
+      left: 0;
+      width: 100vw;
+      height: calc(100vh + 120px);
+      border: 0;
+      pointer-events: none;
     }
     .remote-slot.in-zoom {
       transform-origin: center center;
