@@ -1,4 +1,4 @@
-const APP_VERSION = '1.15.0';
+const APP_VERSION = '1.15.1';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -1726,17 +1726,21 @@ function renderFileList() {
           document.querySelectorAll('.file-group-box.drag-over').forEach((el) => el.classList.remove('drag-over'));
         });
 
-        li.querySelector('.segment-auto-check, .break-auto-check')?.addEventListener('click', (e) => {
-      e.stopPropagation();
+        li.querySelectorAll('.segment-auto-check, .break-auto-check, .compact-auto-check').forEach((lbl) => {
+      lbl.addEventListener('click', (e) => {
+        e.stopPropagation();
+      });
     });
-    li.querySelector('.seg-auto-checkbox')?.addEventListener('change', (e) => {
-      e.stopPropagation();
-      item.autoPlay = Boolean(e.target.checked);
-      saveLesson();
-      renderSegmentListOnly();
-      renderSegmentedTrack();
-      updateProgressDisplay(latestElapsed);
-      broadcastState();
+    li.querySelectorAll('.seg-auto-checkbox').forEach((cb) => {
+      cb.addEventListener('change', (e) => {
+        e.stopPropagation();
+        item.autoPlay = Boolean(e.target.checked);
+        saveLesson();
+        renderSegmentListOnly();
+        renderSegmentedTrack();
+        updateProgressDisplay(latestElapsed);
+        broadcastState();
+      });
     });
     li.addEventListener('click', (e) => {
           if (e.target.closest('.btn-edit-file')) {
@@ -2021,6 +2025,7 @@ function renderSegmentListOnly() {
       const memoText = String(item.memo || item.note || '').trim();
       li.innerHTML = `
         <span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span>
+        <label class="compact-auto-check" title="연속 재생 포함"><input type="checkbox" class="seg-auto-checkbox" ${item.autoPlay !== false ? 'checked' : ''} /></label>
         ${item.imageSrc ? `<div class="segment-thumb-wrap"><img class="segment-thumb" src="${escapeHtml(item.imageSrc)}" alt="" loading="lazy" /><span class="segment-source-badge is-image" title="그림 자료" aria-label="그림 자료">${IMAGE_SOURCE_SVG}</span><label class="segment-auto-check" title="연속 재생 포함"><input type="checkbox" class="seg-auto-checkbox" ${item.autoPlay !== false ? 'checked' : ''} /></label></div>` : ''}
         <div class="segment-info">
           <div class="segment-title" title="${escapeHtml(item.title)}"><span class="segment-order-badge is-image">${mediaSeq}</span>${escapeHtml(item.title)}</div>
@@ -2042,6 +2047,7 @@ function renderSegmentListOnly() {
       const avChips = `${segSpeed !== 1 ? `<span class="seg-av-chip">${segSpeed}x</span>` : ''}${Number.isFinite(segVol) && segVol !== 100 ? `<span class="seg-av-chip">🔊${segVol}%</span>` : ''}`;
       li.innerHTML = `
         <span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span>
+        <label class="compact-auto-check" title="연속 재생 포함"><input type="checkbox" class="seg-auto-checkbox" ${item.autoPlay !== false ? 'checked' : ''} /></label>
         ${thumbUrl ? `<div class="segment-thumb-wrap"><img class="segment-thumb" src="${thumbUrl}" alt="" loading="lazy" /><span class="segment-source-badge is-video" title="유튜브 영상" aria-label="유튜브 영상">${VIDEO_SOURCE_SVG}</span><label class="segment-auto-check" title="연속 재생 포함"><input type="checkbox" class="seg-auto-checkbox" ${item.autoPlay !== false ? 'checked' : ''} /></label>${hasCustomThumb ? `<span class="segment-thumb-badge">${formatTime(Number(item.thumbTime))}</span>` : ''}</div>` : ''}
         <div class="segment-info">
           <div class="segment-title" title="${escapeHtml(item.title)}"><span class="segment-order-badge is-video">${mediaSeq}</span>${escapeHtml(item.title)}</div>
@@ -2090,17 +2096,21 @@ function renderSegmentListOnly() {
       draggedSegIdx = null;
       document.querySelectorAll('.segment-item.drag-over-item').forEach((el) => el.classList.remove('drag-over-item'));
     });
-    li.querySelector('.segment-auto-check, .break-auto-check')?.addEventListener('click', (e) => {
-      e.stopPropagation();
+    li.querySelectorAll('.segment-auto-check, .break-auto-check, .compact-auto-check').forEach((lbl) => {
+      lbl.addEventListener('click', (e) => {
+        e.stopPropagation();
+      });
     });
-    li.querySelector('.seg-auto-checkbox')?.addEventListener('change', (e) => {
-      e.stopPropagation();
-      item.autoPlay = Boolean(e.target.checked);
-      saveLesson();
-      renderSegmentListOnly();
-      renderSegmentedTrack();
-      updateProgressDisplay(latestElapsed);
-      broadcastState();
+    li.querySelectorAll('.seg-auto-checkbox').forEach((cb) => {
+      cb.addEventListener('change', (e) => {
+        e.stopPropagation();
+        item.autoPlay = Boolean(e.target.checked);
+        saveLesson();
+        renderSegmentListOnly();
+        renderSegmentedTrack();
+        updateProgressDisplay(latestElapsed);
+        broadcastState();
+      });
     });
     li.addEventListener('click', (e) => {
       if (e.target.closest('.btn-play-seg')) {

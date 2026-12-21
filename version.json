@@ -1,5 +1,5 @@
 {
-  "version": "1.15.0",
+  "version": "1.15.1",
   "schemaVersion": 2,
-  "notes": "출시 전 점검 Top 5 수정: 학습 노트 XSS 방어 강화, localStorage 용량 초과 방어, 종료 시간 자동 보정 및 전환 유예 가드, /live/·/embed/ URL 지원 및 visibilitychange/자동재생 안내, 빈 상태 가이드 UI 및 OG 메타태그 추가"
+  "notes": "컴팩트 모드에서도 영상·그림 항목의 자동 연속 재생 체크박스가 표시되도록 수정"
 }
