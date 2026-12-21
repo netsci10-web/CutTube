@@ -1,4 +1,4 @@
-const APP_VERSION = '1.18.15';
+const APP_VERSION = '1.18.16';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
