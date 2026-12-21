@@ -1,5 +1,5 @@
 {
-  "version": "1.18.17",
+  "version": "1.18.18",
   "schemaVersion": 2,
-  "notes": "GitHub 저장소 이름 변경(TubeCutCut → CutTube)에 맞춰 업데이트 주소, OG 메타태그, 문서 링크 갱신"
+  "notes": "모든 파일 내보내기 파일명을 현재 탭 이름으로 저장 (예: 우주-all-files.json)"
 }

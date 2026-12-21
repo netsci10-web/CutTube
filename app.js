@@ -1,4 +1,4 @@
-const APP_VERSION = '1.18.17';
+const APP_VERSION = '1.18.18';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -3757,7 +3757,10 @@ document.getElementById('exportAllJsonBtn').addEventListener('click', () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'tube-curator-all-files.json';
+  const tabName = (activeGroupTab || getActiveFile()?.group || (fileStore.groups && fileStore.groups[0]) || 'cuttube')
+    .trim()
+    .replace(/[\\/:*?"<>|]/g, '_');
+  a.download = `${tabName}-all-files.json`;
   a.click();
   URL.revokeObjectURL(url);
 });
