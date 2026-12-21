@@ -1,4 +1,4 @@
-const APP_VERSION = '1.18.4';
+const APP_VERSION = '1.18.5';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -581,7 +581,7 @@ function selectFile(fileId, switchTabToPlaylist = false) {
   currentIndex = 0;
   saveLesson();
   if (lesson.segments.length > 0) {
-    playSegment(0, switchTabToPlaylist);
+    playSegment(0, false);
   } else {
     renderUI();
     broadcastState();
