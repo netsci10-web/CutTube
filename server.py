@@ -389,6 +389,7 @@ if __name__ == "__main__":
                     icon.notify(f"서버를 재시작했습니다.\n{new_url}", "컷튜브 (CutTube)")
                 except Exception:
                     pass
+                threading.Timer(0.4, lambda: open_app_window(new_url)).start()
 
             def on_quit(icon, item):
                 stop_http_server()
