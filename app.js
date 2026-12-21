@@ -1,4 +1,4 @@
-const APP_VERSION = '1.18.13';
+const APP_VERSION = '1.18.14';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -2677,6 +2677,23 @@ document.getElementById('nextSegBtn').addEventListener('click', () => {
 document.getElementById('lastSegBtn')?.addEventListener('click', () => {
   if (lesson.segments.length > 0) playSegment(lesson.segments.length - 1, true);
 });
+function seekCurrentSegmentBy(deltaSec) {
+  const seg = lesson && lesson.segments ? lesson.segments[currentIndex] : null;
+  if (!seg || seg.type === 'pause' || seg.type === 'timer' || seg.type === 'transition' || seg.type === 'image') return;
+  if (!playerReady || !player || typeof player.getCurrentTime !== 'function' || typeof player.seekTo !== 'function') return;
+  const cur = Number(player.getCurrentTime()) || seg.start || 0;
+  const minT = Number(seg.start) || 0;
+  const maxT = Number(seg.end) > minT ? Number(seg.end) : cur + 60;
+  const target = Math.max(minT, Math.min(maxT, cur + deltaSec));
+  pendingSeekTarget = target;
+  pendingSeekUntil = Date.now() + 2000;
+  player.seekTo(target, true);
+  updateProgressDisplay(target - minT);
+  broadcastState();
+}
+
+document.getElementById('back1Btn')?.addEventListener('click', () => seekCurrentSegmentBy(-1));
+document.getElementById('fwd1Btn')?.addEventListener('click', () => seekCurrentSegmentBy(1));
 document.getElementById('replaySegBtn').addEventListener('click', () => {
   playSegment(currentIndex, true);
 });
