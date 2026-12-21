@@ -33,7 +33,7 @@
       <div>
         <div class="brand-title-row">
           <h1>컷튜브</h1>
-          <span class="version-badge" id="appVersionBadge">v1.16.5</span>
+          <span class="version-badge" id="appVersionBadge">v1.16.6</span>
         </div>
         <p class="subtitle">클릭 한 번으로 완성하는 수업</p>
       </div>
@@ -249,6 +249,16 @@
               <button type="button" class="rich-btn" data-cmd="italic" title="기울임" aria-label="기울임"><em>I</em></button>
               <button type="button" class="rich-btn" data-cmd="underline" title="밑줄" aria-label="밑줄"><u>U</u></button>
               <button type="button" class="rich-btn" data-cmd="strikeThrough" title="취소선" aria-label="취소선"><s>S</s></button>
+              <label class="rich-btn rich-color-btn" title="글자 색 지정" aria-label="글자 색 지정">
+                <span class="rich-color-glyph">A</span>
+                <span class="rich-color-bar" id="noteTextColorBar" style="background:#facc15;"></span>
+                <input type="color" id="noteTextColorInput" value="#facc15" />
+              </label>
+              <label class="rich-btn rich-color-btn" title="글자 배경색(형광펜) 지정" aria-label="글자 배경색 지정">
+                <span class="rich-color-glyph rich-bg-glyph">A</span>
+                <span class="rich-color-bar" id="noteBgColorBar" style="background:#854d0e;"></span>
+                <input type="color" id="noteBgColorInput" value="#854d0e" />
+              </label>
               <span class="rich-sep"></span>
               <button type="button" class="rich-btn" data-cmd="formatBlock" data-val="H3" title="제목" aria-label="제목">H</button>
               <button type="button" class="rich-btn" data-cmd="formatBlock" data-val="P" title="본문 문단" aria-label="본문 문단">P</button>
@@ -697,7 +707,7 @@
       <div class="settings-card">
         <div class="settings-row">
           <span>현재 앱 버전</span>
-          <strong id="settingsCurrentVersion">v1.16.5</strong>
+          <strong id="settingsCurrentVersion">v1.16.6</strong>
         </div>
         <div class="settings-row">
           <span>파일 호환 스키마</span>

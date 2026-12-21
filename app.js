@@ -1,4 +1,4 @@
-const APP_VERSION = '1.16.5';
+const APP_VERSION = '1.16.6';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -2585,6 +2585,61 @@ document.querySelectorAll('#noteRichToolbar .rich-btn[data-cmd]').forEach((btn) 
     document.execCommand(cmd, false, val);
   });
 });
+
+let savedNoteRange = null;
+function saveCurrentNoteSelection() {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0 || !noteRichEditorEl) return;
+  const range = sel.getRangeAt(0);
+  if (noteRichEditorEl.contains(range.commonAncestorContainer)) {
+    savedNoteRange = range.cloneRange();
+  }
+}
+
+function applyNoteColorCommand(cmd, color) {
+  if (!noteRichEditorEl || !color) return;
+  noteRichEditorEl.focus();
+  if (savedNoteRange) {
+    const sel = window.getSelection();
+    if (sel) {
+      sel.removeAllRanges();
+      sel.addRange(savedNoteRange);
+    }
+  }
+  try {
+    document.execCommand('styleWithCSS', false, true);
+  } catch (e) {}
+  if (cmd === 'hiliteColor') {
+    const ok = document.execCommand('hiliteColor', false, color);
+    if (!ok) document.execCommand('backColor', false, color);
+  } else {
+    document.execCommand(cmd, false, color);
+  }
+  saveCurrentNoteSelection();
+}
+
+const noteTextColorInput = document.getElementById('noteTextColorInput');
+const noteTextColorBar = document.getElementById('noteTextColorBar');
+noteTextColorInput?.addEventListener('pointerdown', saveCurrentNoteSelection);
+noteTextColorInput?.addEventListener('focus', saveCurrentNoteSelection);
+noteTextColorInput?.addEventListener('input', (e) => {
+  const color = e.target.value;
+  if (noteTextColorBar) noteTextColorBar.style.background = color;
+  applyNoteColorCommand('foreColor', color);
+});
+
+const noteBgColorInput = document.getElementById('noteBgColorInput');
+const noteBgColorBar = document.getElementById('noteBgColorBar');
+noteBgColorInput?.addEventListener('pointerdown', saveCurrentNoteSelection);
+noteBgColorInput?.addEventListener('focus', saveCurrentNoteSelection);
+noteBgColorInput?.addEventListener('input', (e) => {
+  const color = e.target.value;
+  if (noteBgColorBar) noteBgColorBar.style.background = color;
+  applyNoteColorCommand('hiliteColor', color);
+});
+
+noteRichEditorEl?.addEventListener('keyup', saveCurrentNoteSelection);
+noteRichEditorEl?.addEventListener('mouseup', saveCurrentNoteSelection);
 
 const emojiPickerBar = document.getElementById('emojiPickerBar');
 document.getElementById('toggleEmojiPickerBtn').addEventListener('mousedown', (e) => e.preventDefault());

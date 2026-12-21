@@ -2972,3 +2972,45 @@ body.app-fullscreen-fallback .layout {
     grid-template-columns: 1fr;
   }
 }
+
+.rich-color-btn {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.rich-color-btn input[type="color"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+}
+
+.rich-color-glyph {
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.rich-bg-glyph {
+  padding: 0 3px;
+  border-radius: 2px;
+  background: rgba(250, 204, 21, 0.35);
+  color: #fef08a;
+}
+
+.rich-color-bar {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  display: block;
+}
