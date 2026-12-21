@@ -285,7 +285,7 @@ def focus_existing_cuttube_window(reload_page: bool = False) -> bool:
             buf = ctypes.create_unicode_buffer(length + 1)
             user32.GetWindowTextW(hwnd, buf, length + 1)
             title = buf.value
-            if ("컷튜브" in title or "CutTube" in title) and "세컨 영상 화면" not in title:
+            if title.startswith("컷튜브 —") and "세컨 영상 화면" not in title:
                 cls_buf = ctypes.create_unicode_buffer(128)
                 user32.GetClassNameW(hwnd, cls_buf, 128)
                 if "Chrome_WidgetWin" in cls_buf.value or "Edge" in cls_buf.value:
