@@ -57,6 +57,23 @@
     .remote-slot.video-fx-slide-right {
       animation: tcPushOutRight var(--fx-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
+    .remote-slot.in-wipe-left {
+      overflow: hidden;
+      will-change: transform;
+      animation: tcWipeLeftOuter var(--fx-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .remote-slot.in-wipe-left > * {
+      will-change: transform;
+      animation: tcWipeLeftInner var(--fx-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes tcWipeLeftOuter {
+      0% { transform: translateX(100%); }
+      100% { transform: translateX(0); }
+    }
+    @keyframes tcWipeLeftInner {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(0); }
+    }
     #remotePlayerA, #remotePlayerB {
       width: 100vw;
       height: 100vh;

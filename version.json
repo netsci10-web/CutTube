@@ -1,5 +1,5 @@
 {
-  "version": "1.14.4",
+  "version": "1.14.5",
   "schemaVersion": 2,
-  "notes": "상단 컷튜브 로고/제목 클릭 시 초기 화면(파일 탭·일시정지·모달 닫기)으로 이동"
+  "notes": "와이프 장면전환을 clip-path 대신 overflow+이중 transform 방식으로 변경해 유튜브 iframe에서도 부드럽게 동작하도록 수정 (세컨 화면 포함)"
 }
