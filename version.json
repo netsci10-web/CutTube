@@ -1,5 +1,5 @@
 {
-  "version": "1.14.5",
+  "version": "1.15.0",
   "schemaVersion": 2,
-  "notes": "와이프 장면전환을 clip-path 대신 overflow+이중 transform 방식으로 변경해 유튜브 iframe에서도 부드럽게 동작하도록 수정 (세컨 화면 포함)"
+  "notes": "출시 전 점검 Top 5 수정: 학습 노트 XSS 방어 강화, localStorage 용량 초과 방어, 종료 시간 자동 보정 및 전환 유예 가드, /live/·/embed/ URL 지원 및 visibilitychange/자동재생 안내, 빈 상태 가이드 UI 및 OG 메타태그 추가"
 }

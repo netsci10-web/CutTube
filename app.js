@@ -1,4 +1,4 @@
-const APP_VERSION = '1.14.5';
+const APP_VERSION = '1.15.0';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -479,10 +479,17 @@ function getActiveFile() {
 
 let lessonSyncSeq = 1;
 let lastBroadcastLessonSeq = -1;
+let lastSegmentLoadAt = 0;
+let autoplayCheckTimer = null;
 
 function saveLesson() {
   lessonSyncSeq += 1;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(fileStore));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(fileStore));
+  } catch (e) {
+    console.warn('Failed to save lesson:', e);
+    showPlayerToast('저장 공간이 부족해 변경사항을 저장하지 못했습니다. JSON으로 백업하거나 큰 이미지를 줄여 주세요.', 5000);
+  }
 }
 
 function selectFile(fileId, switchTabToPlaylist = false) {
@@ -540,8 +547,8 @@ function extractVideoId(input) {
     if (u.searchParams.get('v')) {
       return u.searchParams.get('v').slice(0, 11);
     }
-    const shortsMatch = u.pathname.match(/\/shorts\/([a-zA-Z0-9_-]{11})/);
-    if (shortsMatch) return shortsMatch[1];
+    const pathMatch = u.pathname.match(/\/(?:shorts|live|embed)\/([a-zA-Z0-9_-]{11})/);
+    if (pathMatch) return pathMatch[1];
   } catch (e) {
     return null;
   }
@@ -1058,7 +1065,7 @@ function startMonitor() {
     } else if (state !== YT.PlayerState.BUFFERING) {
       hideUpNextBanner();
     }
-    if (state === YT.PlayerState.PLAYING && now >= effectiveEnd && !advancingLock) {
+    if (state === YT.PlayerState.PLAYING && now >= effectiveEnd && !advancingLock && Date.now() - lastSegmentLoadAt > 800) {
       advancingLock = true;
       handleSegmentEnd();
       setTimeout(() => {
@@ -1341,8 +1348,34 @@ function updateImageOverlay(seg) {
   }
 }
 
+function scheduleAutoplayCheck() {
+  if (autoplayCheckTimer) clearTimeout(autoplayCheckTimer);
+  autoplayCheckTimer = setTimeout(() => {
+    autoplayCheckTimer = null;
+    if (document.hidden || !playerReady || !player || typeof player.getPlayerState !== 'function') return;
+    const seg = lesson.segments[currentIndex];
+    if (!seg || seg.type === 'pause' || seg.type === 'timer' || seg.type === 'transition' || seg.type === 'image') return;
+    const st = player.getPlayerState();
+    if (st === -1 || st === YT.PlayerState.CUED) {
+      showPlayerToast('브라우저 자동 재생이 제한되었습니다. 재생 버튼을 눌러 시작해 주세요.', 3500);
+    }
+  }, 1800);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && playerReady && player) {
+    startMonitor();
+    broadcastState();
+  }
+});
+
 function playSegmentAt(index, targetTime, autoplay = true) {
   if (index < 0 || index >= lesson.segments.length) return;
+  lastSegmentLoadAt = Date.now();
+  if (autoplayCheckTimer) {
+    clearTimeout(autoplayCheckTimer);
+    autoplayCheckTimer = null;
+  }
   hideUpNextBanner();
   if (errorSkipTimer) {
     clearTimeout(errorSkipTimer);
@@ -1472,6 +1505,7 @@ function playSegmentAt(index, targetTime, autoplay = true) {
   } else {
     createPlayer(clampedTime, autoplay);
   }
+  if (autoplay) scheduleAutoplayCheck();
   preloadNextVideo();
 }
 
@@ -1928,8 +1962,17 @@ function renderSegmentListOnly() {
 
   if (lesson.segments.length === 0) {
     const empty = document.createElement('li');
-    empty.className = 'file-group-empty';
-    empty.textContent = '재생목록이 비어 있습니다. + 구간 추가 버튼을 눌러 영상을 추가하세요.';
+    empty.className = 'file-group-empty empty-state-card';
+    empty.innerHTML = `
+      <div class="empty-state-title">재생목록이 비어 있습니다</div>
+      <div class="empty-state-desc">첫 유튜브 학습 구간이나 그림 자료를 추가해 수업을 구성해 보세요.</div>
+      <div class="empty-state-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="emptyAddSegmentBtn">+ 첫 유튜브 구간 추가</button>
+      </div>
+    `;
+    empty.querySelector('#emptyAddSegmentBtn')?.addEventListener('click', () => {
+      openSegmentModal(null);
+    });
     listEl.appendChild(empty);
     return;
   }
@@ -2115,13 +2158,19 @@ function formatNoteHtml(raw) {
   const text = String(raw || '').trim();
   if (!text) return '<p>이 파일의 수업 활용 요약(학습 노트)을 작성해 주세요.</p>';
   if (/<[a-z][\s\S]*>/i.test(text)) {
-    // Strip potentially unsafe script/event attributes while preserving rich formatting
     const temp = document.createElement('div');
     temp.innerHTML = text;
-    temp.querySelectorAll('script, style, iframe, object').forEach((el) => el.remove());
+    temp.querySelectorAll('script, style, iframe, object, embed, svg, math, form, input, button, textarea, select, link, meta, base').forEach((el) => el.remove());
     temp.querySelectorAll('*').forEach((el) => {
       Array.from(el.attributes).forEach((attr) => {
-        if (attr.name.startsWith('on')) el.removeAttribute(attr.name);
+        const name = attr.name.toLowerCase();
+        const val = String(attr.value || '').trim().replace(/[\u0000-\u0020]+/g, '').toLowerCase();
+        if (name.startsWith('on')) {
+          el.removeAttribute(attr.name);
+        } else if ((name === 'href' || name === 'src' || name === 'xlink:href' || name === 'formaction') &&
+          (val.startsWith('javascript:') || val.startsWith('vbscript:') || val.startsWith('data:text/html'))) {
+          el.removeAttribute(attr.name);
+        }
       });
     });
     return temp.innerHTML;
@@ -3024,7 +3073,7 @@ document.getElementById('addSegmentForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const videoId = extractVideoId(document.getElementById('inputUrl').value);
   const start = parseTimeInput(document.getElementById('inputStart').value);
-  const end = parseTimeInput(document.getElementById('inputEnd').value);
+  let end = parseTimeInput(document.getElementById('inputEnd').value);
   const title = document.getElementById('inputTitle').value.trim();
   const channel = document.getElementById('inputChannel').value.trim();
   const useCaptions = document.getElementById('inputUseCaptions').checked;
@@ -3043,6 +3092,14 @@ document.getElementById('addSegmentForm').addEventListener('submit', (e) => {
   if (start === null || end === null || end <= start) {
     alert('시작 시간과 종료 시간을 올바르게 입력해 주세요. (종료 시간 > 시작 시간)');
     return;
+  }
+  if (previewDuration > 0 && end > previewDuration) {
+    end = Math.floor(previewDuration);
+    if (end <= start) {
+      alert(`영상 총 길이(${formatTime(previewDuration)})보다 시작 시간이 크거나 같습니다.`);
+      return;
+    }
+    showPlayerToast(`종료 시간을 영상 총 길이(${formatTime(end)})로 자동 보정했습니다.`, 3000);
   }
 
   let targetIdx;
