@@ -264,11 +264,12 @@ class CuratorHandler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
 
-def focus_existing_cuttube_window() -> bool:
+def focus_existing_cuttube_window(reload_page: bool = False) -> bool:
     if os.name != "nt":
         return False
     try:
         import ctypes
+        import time
         from ctypes import wintypes
 
         user32 = ctypes.windll.user32
@@ -301,13 +302,22 @@ def focus_existing_cuttube_window() -> bool:
         else:
             user32.ShowWindow(hwnd, 5)  # SW_SHOW
         user32.SetForegroundWindow(hwnd)
+        if reload_page:
+            time.sleep(0.12)
+            VK_CONTROL = 0x11
+            VK_F5 = 0x74
+            KEYEVENTF_KEYUP = 0x0002
+            user32.keybd_event(VK_CONTROL, 0, 0, 0)
+            user32.keybd_event(VK_F5, 0, 0, 0)
+            user32.keybd_event(VK_F5, 0, KEYEVENTF_KEYUP, 0)
+            user32.keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0)
         return True
     except Exception:
         return False
 
 
-def open_app_window(url: str):
-    if focus_existing_cuttube_window():
+def open_app_window(url: str, reload_existing: bool = False):
+    if focus_existing_cuttube_window(reload_page=reload_existing):
         return
     candidates = [
         shutil.which("chrome"),
@@ -433,7 +443,7 @@ if __name__ == "__main__":
                     icon.notify(f"서버를 재시작했습니다.\n{new_url}", "컷튜브 (CutTube)")
                 except Exception:
                     pass
-                threading.Timer(0.4, lambda: open_app_window(new_url)).start()
+                threading.Timer(0.4, lambda: open_app_window(new_url, reload_existing=True)).start()
 
             def on_quit(icon, item):
                 stop_http_server()
