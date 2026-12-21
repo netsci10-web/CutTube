@@ -1,4 +1,4 @@
-const APP_VERSION = '1.15.2';
+const APP_VERSION = '1.16.0';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -405,7 +405,9 @@ function createEmptyLesson(title = '새 강의', badge = '일반', group = '기�
 
 let fileStore = loadFileStore();
 let lesson = getActiveFile();
-let currentIndex = 0;
+let currentIndex = lesson && Array.isArray(lesson.segments) && lesson.segments.length > 0
+  ? Math.min(Math.max(0, Number(lesson.lastIndex) || 0), lesson.segments.length - 1)
+  : 0;
 let editingFileId = null;
 let editingSegmentIndex = null;
 let fileEditMode = false;
@@ -479,12 +481,41 @@ function getActiveFile() {
 
 let lessonSyncSeq = 1;
 let lastBroadcastLessonSeq = -1;
+const REPEAT_MODE_KEY = 'tube_curator_repeat_mode';
+const _savedRepeat = localStorage.getItem(REPEAT_MODE_KEY);
+let repeatMode = ['off', 'one', 'all'].includes(_savedRepeat) ? _savedRepeat : 'off';
+
+function updateRepeatModeUI() {
+  const btn = document.getElementById('repeatModeBtn');
+  if (!btn) return;
+  btn.classList.toggle('is-repeat-one', repeatMode === 'one');
+  btn.classList.toggle('is-repeat-all', repeatMode === 'all');
+  if (repeatMode === 'one') {
+    btn.title = '반복 모드: 현재 구간 반복 (클릭하여 전체 반복)';
+  } else if (repeatMode === 'all') {
+    btn.title = '반복 모드: 전체 반복 (클릭하여 꺼짐)';
+  } else {
+    btn.title = '반복 모드: 꺼짐 (클릭하여 현재 구간 반복)';
+  }
+  btn.setAttribute('aria-label', btn.title);
+}
+
+window.addEventListener('offline', () => {
+  showPlayerToast('인터넷 연결이 끊겼습니다. 연결이 복구되면 다시 재생해 주세요.', 5000);
+});
+window.addEventListener('online', () => {
+  showPlayerToast('인터넷 연결이 복구되었습니다.', 2500);
+});
+
 let lastSegmentLoadAt = 0;
 let autoplayCheckTimer = null;
 let pendingSeekTarget = null;
 let pendingSeekUntil = 0;
 
 function saveLesson() {
+  if (typeof lesson !== 'undefined' && lesson && Array.isArray(lesson.segments)) {
+    lesson.lastIndex = Math.max(0, Math.min(currentIndex, Math.max(0, lesson.segments.length - 1)));
+  }
   lessonSyncSeq += 1;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(fileStore));
@@ -1170,12 +1201,15 @@ function updateUpNextBanner(remainingSeconds) {
 function handleSegmentEnd() {
   hideUpNextBanner();
   const currentSeg = lesson.segments[currentIndex];
-  if (currentSeg && currentSeg.loop && currentSeg.type !== 'pause' && currentSeg.type !== 'timer') {
+  if (repeatMode === 'one' || (currentSeg && currentSeg.loop && currentSeg.type !== 'pause' && currentSeg.type !== 'timer')) {
     playSegment(currentIndex, true);
     return;
   }
   const autoAdvance = document.getElementById('autoAdvanceToggle').checked;
-  const nextAutoIdx = autoAdvance ? findNextAutoPlayIndex(currentIndex) : -1;
+  let nextAutoIdx = autoAdvance ? findNextAutoPlayIndex(currentIndex) : -1;
+  if (autoAdvance && nextAutoIdx === -1 && repeatMode === 'all') {
+    nextAutoIdx = findNextAutoPlayIndex(-1);
+  }
   if (autoAdvance && nextAutoIdx !== -1) {
     playSegment(nextAutoIdx, true);
   } else if (player && typeof player.pauseVideo === 'function') {
@@ -2173,8 +2207,23 @@ function renderSegmentListOnly() {
         playSegment(idx, true);
       }
     });
+    const moveBtnsHtml = `<div class="touch-move-btns"><button type="button" class="btn-move-seg btn-move-up" title="위로 이동" aria-label="위로 이동"${idx === 0 ? ' disabled' : ''}>▲</button><button type="button" class="btn-move-seg btn-move-down" title="아래로 이동" aria-label="아래로 이동"${idx === lesson.segments.length - 1 ? ' disabled' : ''}>▼</button></div>`;
+    li.insertAdjacentHTML('afterbegin', moveBtnsHtml);
+    li.querySelector('.btn-move-up')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (idx > 0) reorderSegment(idx, idx - 1);
+    });
+    li.querySelector('.btn-move-down')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (idx < lesson.segments.length - 1) reorderSegment(idx, idx + 1);
+    });
     listEl.appendChild(li);
   });
+  updateRepeatModeUI();
+  const activeItemEl = listEl.querySelector('.segment-item.active');
+  if (activeItemEl && typeof activeItemEl.scrollIntoView === 'function') {
+    activeItemEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
 }
 
 function formatNoteHtml(raw) {
@@ -3296,13 +3345,30 @@ document.getElementById('importJsonInput').addEventListener('change', async (e) 
     if (importedList.length === 0) {
       throw new Error('Invalid lesson format');
     }
+    let skippedCount = 0;
+    const validatedList = importedList.map((item) => {
+      const validSegs = (item.segments || []).filter((s) => {
+        if (!s || s.type === 'pause' || s.type === 'timer' || s.type === 'transition' || s.type === 'image') return true;
+        const okId = typeof s.videoId === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(s.videoId);
+        const okTime = Number.isFinite(Number(s.start)) && Number.isFinite(Number(s.end)) && Number(s.end) > Number(s.start);
+        if (!okId || !okTime) {
+          skippedCount += 1;
+          return false;
+        }
+        return true;
+      });
+      return { ...item, segments: validSegs };
+    });
     let lastId = null;
-    importedList.forEach((item) => {
+    validatedList.forEach((item) => {
       fileStore.files.push(item);
       lastId = item.id;
     });
     saveLesson();
     selectFile(lastId, false);
+    if (skippedCount > 0) {
+      showPlayerToast(`불러오기 완료: 필수 항목이 누락되거나 시간이 잘못된 ${skippedCount}개 구간은 제외되었습니다.`, 4500);
+    }
   } catch (err) {
     alert('올바른 강의 JSON 파일이 아닙니다.');
   }
@@ -3831,6 +3897,16 @@ document.getElementById('togglePlaylistViewBtn')?.addEventListener('click', () =
     localStorage.setItem(PLAYLIST_VIEW_KEY, playlistViewMode);
   } catch (e) {}
   renderSegmentListOnly();
+});
+
+document.getElementById('repeatModeBtn')?.addEventListener('click', () => {
+  repeatMode = repeatMode === 'off' ? 'one' : repeatMode === 'one' ? 'all' : 'off';
+  try {
+    localStorage.setItem(REPEAT_MODE_KEY, repeatMode);
+  } catch (e) {}
+  updateRepeatModeUI();
+  const label = repeatMode === 'one' ? '현재 구간 반복' : repeatMode === 'all' ? '전체 반복' : '반복 꺼짐';
+  showPlayerToast(`반복 모드: ${label}`, 1800);
 });
 
 document.getElementById('confirmOkBtn')?.addEventListener('click', handleConfirmOkClick);
