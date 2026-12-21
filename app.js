@@ -1,4 +1,4 @@
-const APP_VERSION = '1.18.6';
+const APP_VERSION = '1.18.7';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -1586,7 +1586,11 @@ function playSegmentAt(index, targetTime, autoplay = true) {
       player.seekTo(clampedTime, true);
       if (captionsChanged) applyCaptionsModule();
       applyPlaybackSettings();
-      if (autoplay) player.playVideo();
+      if (autoplay) {
+        player.playVideo();
+      } else if (typeof player.pauseVideo === 'function') {
+        player.pauseVideo();
+      }
     } else if (autoplay && typeof player.loadVideoById === 'function') {
       player.loadVideoById({ videoId: seg.videoId, startSeconds: Math.floor(clampedTime) });
       applyCaptionsModule();
@@ -1894,7 +1898,9 @@ function renderFileList() {
             return;
           }
           if (!fileEditMode) {
-            selectFile(file.id, false);
+            if (file.id !== fileStore.activeFileId) {
+              selectFile(file.id, false);
+            }
           }
         });
         li.addEventListener('dblclick', (e) => {
