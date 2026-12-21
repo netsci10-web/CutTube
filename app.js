@@ -1,4 +1,4 @@
-const APP_VERSION = '1.18.1';
+const APP_VERSION = '1.18.2';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -1739,7 +1739,12 @@ function renderFileList() {
     if (delGroupBtn) {
       delGroupBtn.addEventListener('click', async (e) => {
         e.stopPropagation();
-        if (!(await showConfirmDialog(`"${groupName}" 그룹을 삭제할까요?\n(소속 파일은 다른 그룹으로 이동됩니다.)`))) return;
+        const hasFiles = fileStore.files.some((f) => (f.group || fileStore.groups[0]) === groupName);
+        if (hasFiles) {
+          showPlayerToast(`"${groupName}" 탭에 항목이 있어 삭제할 수 없습니다. 먼저 항목을 이동하거나 삭제해 주세요.`, 3500);
+          return;
+        }
+        if (!(await showConfirmDialog(`"${groupName}" 그룹을 삭제할까요?`))) return;
         const fallbackGroup = fileStore.groups.find((g) => g !== groupName) || '기본 그룹';
         fileStore.files.forEach((f) => {
           if (f.group === groupName) f.group = fallbackGroup;
@@ -2448,8 +2453,14 @@ function hideTabContextMenu() {
 function openTabContextMenu(groupName, x, y) {
   if (!tabContextMenu) return;
   contextMenuGroupName = groupName;
+  const hasFiles = fileStore.files.some((f) => (f.group || fileStore.groups[0]) === groupName);
   if (ctxDeleteTabBtn) {
-    ctxDeleteTabBtn.disabled = fileStore.groups.length <= 1;
+    ctxDeleteTabBtn.disabled = fileStore.groups.length <= 1 || hasFiles;
+    ctxDeleteTabBtn.title = hasFiles
+      ? '내용이 있는 탭은 삭제할 수 없습니다.'
+      : fileStore.groups.length <= 1
+        ? '마지막 탭은 삭제할 수 없습니다.'
+        : '이 탭 삭제';
   }
   tabContextMenu.hidden = false;
   const menuW = tabContextMenu.offsetWidth || 140;
@@ -2470,14 +2481,14 @@ ctxDeleteTabBtn?.addEventListener('click', async () => {
   const target = contextMenuGroupName;
   hideTabContextMenu();
   if (!target || fileStore.groups.length <= 1) return;
-  if (!(await showConfirmDialog(`"${target}" 탭을 삭제할까요?\n(소속 파일은 다른 탭으로 이동됩니다.)`))) return;
-  const remaining = fileStore.groups.filter((g) => g !== target);
-  const fallbackGroup = remaining[0];
-  fileStore.files.forEach((f) => {
-    if (f.group === target) f.group = fallbackGroup;
-  });
-  fileStore.groups = remaining;
-  if (activeGroupTab === target) activeGroupTab = fallbackGroup;
+  const hasFiles = fileStore.files.some((f) => (f.group || fileStore.groups[0]) === target);
+  if (hasFiles) {
+    showPlayerToast(`"${target}" 탭에 항목이 있어 삭제할 수 없습니다. 먼저 항목을 이동하거나 삭제해 주세요.`, 3500);
+    return;
+  }
+  if (!(await showConfirmDialog(`"${target}" 탭을 삭제할까요?`))) return;
+  fileStore.groups = fileStore.groups.filter((g) => g !== target);
+  if (activeGroupTab === target) activeGroupTab = fileStore.groups[0];
   saveLesson();
   renderUI();
 });
