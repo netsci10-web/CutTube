@@ -264,7 +264,51 @@ class CuratorHandler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
 
+def focus_existing_cuttube_window() -> bool:
+    if os.name != "nt":
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        user32 = ctypes.windll.user32
+        found_hwnd = []
+
+        @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        def enum_cb(hwnd, _lparam):
+            if not user32.IsWindowVisible(hwnd):
+                return True
+            length = user32.GetWindowTextLengthW(hwnd)
+            if length <= 0:
+                return True
+            buf = ctypes.create_unicode_buffer(length + 1)
+            user32.GetWindowTextW(hwnd, buf, length + 1)
+            title = buf.value
+            if ("컷튜브" in title or "CutTube" in title) and "세컨 영상 화면" not in title:
+                cls_buf = ctypes.create_unicode_buffer(128)
+                user32.GetClassNameW(hwnd, cls_buf, 128)
+                if "Chrome_WidgetWin" in cls_buf.value or "Edge" in cls_buf.value:
+                    found_hwnd.append(hwnd)
+                    return False
+            return True
+
+        user32.EnumWindows(enum_cb, 0)
+        if not found_hwnd:
+            return False
+        hwnd = found_hwnd[0]
+        if user32.IsIconic(hwnd):
+            user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+        else:
+            user32.ShowWindow(hwnd, 5)  # SW_SHOW
+        user32.SetForegroundWindow(hwnd)
+        return True
+    except Exception:
+        return False
+
+
 def open_app_window(url: str):
+    if focus_existing_cuttube_window():
+        return
     candidates = [
         shutil.which("chrome"),
         r"C:\Program Files\Google\Chrome\Application\chrome.exe",
