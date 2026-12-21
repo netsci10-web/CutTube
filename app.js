@@ -1,4 +1,4 @@
-const APP_VERSION = '1.18.7';
+const APP_VERSION = '1.18.8';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -581,7 +581,9 @@ function selectFile(fileId, switchTabToPlaylist = false) {
   currentIndex = 0;
   saveLesson();
   if (lesson.segments.length > 0) {
-    playSegment(0, false);
+    const firstMediaIdx = lesson.segments.findIndex(isMediaSegment);
+    const targetIdx = firstMediaIdx >= 0 ? firstMediaIdx : 0;
+    playSegment(targetIdx, false);
   } else {
     renderUI();
     broadcastState();
@@ -1582,7 +1584,8 @@ function playSegmentAt(index, targetTime, autoplay = true) {
     playerCaptionsState = captionsEnabled;
     slotVideoId[activeSlot] = seg.videoId;
 
-    if (sameVideo && typeof player.seekTo === 'function') {
+    const pState = typeof player.getPlayerState === 'function' ? player.getPlayerState() : -1;
+    if (sameVideo && pState !== -1 && typeof player.seekTo === 'function') {
       player.seekTo(clampedTime, true);
       if (captionsChanged) applyCaptionsModule();
       applyPlaybackSettings();
@@ -1606,6 +1609,7 @@ function playSegmentAt(index, targetTime, autoplay = true) {
     createPlayer(clampedTime, autoplay);
   }
   if (autoplay) scheduleAutoplayCheck();
+  broadcastState();
   preloadNextVideo();
 }
 
