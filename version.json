@@ -1,5 +1,5 @@
 {
-  "version": "1.16.3",
+  "version": "1.16.4",
   "schemaVersion": 2,
-  "notes": "트레이 창 탐색 조건을 실제 앱 창 제목('컷튜브 —')으로 정확히 제한해 다른 탭 오탐지로 창이 안 열리던 문제 수정"
+  "notes": "모바일 반응형 레이아웃 및 전체화면 스크롤 복원, order/activeSegmentId 동기화, 아이리스(iris) 전환 GPU 가속 방식 개선"
 }

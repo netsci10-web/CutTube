@@ -78,13 +78,18 @@
     .remote-slot.video-fx-slide-up { animation: tcPushOutUp var(--fx-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1) forwards; }
     .remote-slot.in-slide-down { animation: tcPushInDown var(--fx-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1) forwards; }
     .remote-slot.video-fx-slide-down { animation: tcPushOutDown var(--fx-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-    .remote-slot.in-iris { animation: tcIris var(--fx-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .remote-slot.in-iris {
+      overflow: hidden;
+      will-change: transform, border-radius;
+      transform-origin: center center;
+      animation: tcIris var(--fx-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
     .remote-slot.in-cross-dissolve { animation: tcCrossDissolve var(--fx-dur, 1s) ease-in-out forwards; }
     @keyframes tcPushOutUp { 0% { transform: translateY(0); } 100% { transform: translateY(-100%); } }
     @keyframes tcPushInUp { 0% { transform: translateY(100%); } 100% { transform: translateY(0); } }
     @keyframes tcPushOutDown { 0% { transform: translateY(0); } 100% { transform: translateY(100%); } }
     @keyframes tcPushInDown { 0% { transform: translateY(-100%); } 100% { transform: translateY(0); } }
-    @keyframes tcIris { 0% { clip-path: circle(0% at 50% 50%); } 100% { clip-path: circle(75% at 50% 50%); } }
+    @keyframes tcIris { 0% { transform: scale(0.05); border-radius: 50%; opacity: 0.4; } 20% { opacity: 1; } 100% { transform: scale(1); border-radius: 0%; opacity: 1; } }
     @keyframes tcCrossDissolve { 0% { opacity: 0; } 100% { opacity: 1; } }
     #remotePlayerA, #remotePlayerB {
       width: 100vw;

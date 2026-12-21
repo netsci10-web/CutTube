@@ -1,4 +1,4 @@
-const APP_VERSION = '1.16.3';
+const APP_VERSION = '1.16.4';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -512,9 +512,19 @@ let autoplayCheckTimer = null;
 let pendingSeekTarget = null;
 let pendingSeekUntil = 0;
 
+function syncSegmentOrders() {
+  if (!lesson || !Array.isArray(lesson.segments)) return;
+  lesson.segments.forEach((s, idx) => {
+    if (s && typeof s === 'object') s.order = idx;
+  });
+  const cur = lesson.segments[currentIndex];
+  lesson.activeSegmentId = cur && cur.id ? cur.id : null;
+}
+
 function saveLesson() {
   if (typeof lesson !== 'undefined' && lesson && Array.isArray(lesson.segments)) {
     lesson.lastIndex = Math.max(0, Math.min(currentIndex, Math.max(0, lesson.segments.length - 1)));
+    syncSegmentOrders();
   }
   lessonSyncSeq += 1;
   try {
@@ -1867,6 +1877,7 @@ function reorderSegment(fromIdx, toIdx) {
     const newActiveIdx = lesson.segments.findIndex((s) => s.id === activeId);
     if (newActiveIdx !== -1) currentIndex = newActiveIdx;
   }
+  syncSegmentOrders();
 
   saveLesson();
   renderUI();
@@ -3897,6 +3908,19 @@ document.getElementById('togglePlaylistViewBtn')?.addEventListener('click', () =
     localStorage.setItem(PLAYLIST_VIEW_KEY, playlistViewMode);
   } catch (e) {}
   renderSegmentListOnly();
+});
+
+let preFullscreenScrollTop = 0;
+document.addEventListener('fullscreenchange', () => {
+  const listEl = document.getElementById('segmentList');
+  if (!listEl) return;
+  if (document.fullscreenElement) {
+    preFullscreenScrollTop = listEl.scrollTop;
+  } else {
+    requestAnimationFrame(() => {
+      listEl.scrollTop = preFullscreenScrollTop;
+    });
+  }
 });
 
 document.getElementById('repeatModeBtn')?.addEventListener('click', () => {

@@ -810,12 +810,16 @@ body.app-fullscreen-fallback .layout {
 
 .yt-slot.in-iris,
 .slide-incoming-panel.in-iris {
+  overflow: hidden;
+  will-change: transform, border-radius;
+  transform-origin: center center;
   animation: tcIris var(--fx-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes tcIris {
-  0% { clip-path: circle(0% at 50% 50%); }
-  100% { clip-path: circle(75% at 50% 50%); }
+  0% { transform: scale(0.05); border-radius: 50%; opacity: 0.4; }
+  20% { opacity: 1; }
+  100% { transform: scale(1); border-radius: 0%; opacity: 1; }
 }
 
 @keyframes tcVideoZoom {
@@ -2986,4 +2990,24 @@ body.app-fullscreen-fallback .layout {
 .btn-move-seg:disabled {
   opacity: 0.3;
   cursor: default;
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .panel-toolbar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+  .btn-move-seg {
+    width: 28px;
+    height: 22px;
+    font-size: 11px;
+  }
 }
