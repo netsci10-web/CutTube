@@ -3108,6 +3108,23 @@ body.app-fullscreen-fallback .layout {
   font-size: 0.72rem;
 }
 
+.note-custom-color-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.note-anchored-color-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
 .note-palette-swatches {
   display: grid;
   grid-template-columns: repeat(10, minmax(0, 1fr));

@@ -33,7 +33,7 @@
       <div>
         <div class="brand-title-row">
           <h1>컷튜브</h1>
-          <span class="version-badge" id="appVersionBadge">v1.17.2</span>
+          <span class="version-badge" id="appVersionBadge">v1.17.3</span>
         </div>
         <p class="subtitle">클릭 한 번으로 완성하는 수업</p>
       </div>
@@ -266,8 +266,6 @@
                 <span class="rich-color-glyph rich-bg-glyph">A</span>
                 <span class="rich-color-bar" id="noteBgColorBar" style="background:#854d0e;"></span>
               </button>
-              <input type="color" id="noteTextColorInput" value="#ffff00" hidden />
-              <input type="color" id="noteBgColorInput" value="#854d0e" hidden />
               <span class="rich-sep"></span>
               <button type="button" class="rich-btn" data-cmd="formatBlock" data-val="H3" title="제목" aria-label="제목">H</button>
               <button type="button" class="rich-btn" data-cmd="formatBlock" data-val="P" title="본문 문단" aria-label="본문 문단">P</button>
@@ -289,7 +287,11 @@
                 <span id="notePaletteTitle">글자 색</span>
                 <div class="note-palette-actions">
                   <button type="button" id="notePaletteClearBtn" class="btn btn-secondary btn-sm">색 없음</button>
-                  <button type="button" id="notePaletteCustomBtn" class="btn btn-secondary btn-sm">다른 색…</button>
+                  <div class="note-custom-color-wrap">
+                    <button type="button" id="notePaletteCustomBtn" class="btn btn-secondary btn-sm">다른 색…</button>
+                    <input type="color" id="noteTextColorInput" class="note-anchored-color-input" value="#ffff00" tabindex="-1" aria-hidden="true" />
+                    <input type="color" id="noteBgColorInput" class="note-anchored-color-input" value="#854d0e" tabindex="-1" aria-hidden="true" />
+                  </div>
                 </div>
               </div>
               <div id="notePaletteSwatches" class="note-palette-swatches"></div>
@@ -726,7 +728,7 @@
       <div class="settings-card">
         <div class="settings-row">
           <span>현재 앱 버전</span>
-          <strong id="settingsCurrentVersion">v1.17.2</strong>
+          <strong id="settingsCurrentVersion">v1.17.3</strong>
         </div>
         <div class="settings-row">
           <span>파일 호환 스키마</span>
