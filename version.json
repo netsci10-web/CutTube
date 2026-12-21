@@ -1,5 +1,5 @@
 {
-  "version": "1.13.0",
+  "version": "1.14.0",
   "schemaVersion": 2,
-  "notes": "프로그램 이름을 컷튜브(CutTube)로 변경"
+  "notes": "서버 시작 시 콘솔 창 숨김 및 Windows 시스템 트레이 아이콘(열기·서버 재시작·서버 종료) 추가"
 }

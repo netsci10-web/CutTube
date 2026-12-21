@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://www.google.com" />
   <link rel="preconnect" href="https://i.ytimg.com" />
   <link rel="preconnect" href="https://s.ytimg.com" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20261221" />
 </head>
 <body>
   <header class="topbar">
@@ -25,7 +25,7 @@
       <div>
         <div class="brand-title-row">
           <h1>컷튜브</h1>
-          <span class="version-badge" id="appVersionBadge">v1.13.0</span>
+          <span class="version-badge" id="appVersionBadge">v1.14.0</span>
         </div>
         <p class="subtitle">클릭 한 번으로 완성하는 수업</p>
       </div>
@@ -39,12 +39,6 @@
     </div>
 
     <div class="topbar-actions">
-      <button id="openYtLoginBtn" class="btn btn-secondary btn-sm btn-order-icon" title="YouTube 계정 로그인 연결" aria-label="YouTube 계정 로그인 연결">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-      </button>
-      <button id="openGeminiBtn" class="btn btn-secondary btn-sm btn-order-icon" title="Gemini AI로 앱 제어하기" aria-label="Gemini AI 제어">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2L9.5 9.5 2 12l7.5 2.5L12 22l2.5-7.5L22 12l-7.5-2.5L12 2zm7 15l-1.2 3.8L14 22l3.8 1.2L19 27l1.2-3.8L24 22l-3.8-1.2L19 17z" transform="scale(0.85) translate(1,1)"/></svg>
-      </button>
       <button id="toggleNotePanelBtn" class="btn btn-primary btn-sm btn-order-icon" title="학습 노트: 보임 (클릭하여 숨기기)" aria-label="학습 노트 보이기/숨기기">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
       </button>
@@ -83,6 +77,13 @@
         </div>
         <div id="transitionOverlay" class="transition-overlay" hidden></div>
         <div id="videoStatusBadge" class="video-status-badge" hidden></div>
+        <div id="playerToast" class="player-toast" hidden role="alert" aria-live="assertive"></div>
+        <button type="button" id="upNextBanner" class="up-next-banner" hidden aria-live="polite" title="클릭하여 다음 구간으로 바로 이동">
+          <span class="up-next-prefix">다음:</span>
+          <strong id="upNextTitle" class="up-next-title"></strong>
+          <span id="upNextTime" class="up-next-time"></span>
+          <span id="upNextCountdown" class="up-next-countdown"></span>
+        </button>
       </div>
 
       <div class="progress-card">
@@ -141,14 +142,11 @@
       <div class="tab-panel active" id="tab-files">
         <div class="panel-toolbar">
           <div class="file-actions">
-            <button id="newFileBtn" class="btn btn-primary btn-sm btn-order-icon" title="새 파일 만들기" aria-label="새 파일 만들기">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm1 14h-2v2h-2v-2H9v-2h2v-2h2v2h2v2zm-2-7V3.5L18.5 9H13z"/></svg>
-            </button>
             <button id="newGroupBtn" class="btn btn-secondary btn-sm btn-order-icon" title="새 그룹 추가" aria-label="새 그룹 추가">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-1 8h-3v3h-2v-3h-3v-2h3V9h2v3h3v2z"/></svg>
             </button>
-            <button id="toggleFileEditModeBtn" class="btn btn-secondary btn-sm btn-order-icon btn-spaced" title="순서 편집" aria-label="순서 편집">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M16 17.01V10h-2v7.01h-3L15 21l4-3.99h-3zM9 3L5 6.99h3V14h2V6.99h3L9 3z"/></svg>
+            <button id="newFileBtn" class="btn btn-primary btn-sm btn-order-icon" title="새 파일 만들기" aria-label="새 파일 만들기">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm1 14h-2v2h-2v-2H9v-2h2v-2h2v2h2v2zm-2-7V3.5L18.5 9H13z"/></svg>
             </button>
           </div>
           <div class="file-actions">
@@ -161,6 +159,9 @@
             </button>
             <button id="exportAllJsonBtn" class="btn btn-secondary btn-sm btn-order-icon" title="모든 파일 내보내기 (전체 JSON)" aria-label="모든 파일 내보내기">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 3v7H4l4 4 4-4H9V3H7zm8 0v7h-3l4 4 4-4h-3V3h-2zM4 18v2h16v-2H4z"/></svg>
+            </button>
+            <button id="toggleFileEditModeBtn" class="btn btn-secondary btn-sm btn-order-icon" title="순서 편집" aria-label="순서 편집">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M16 17.01V10h-2v7.01h-3L15 21l4-3.99h-3zM9 3L5 6.99h3V14h2V6.99h3L9 3z"/></svg>
             </button>
           </div>
         </div>
@@ -192,16 +193,20 @@
             </button>
           </div>
           <div class="toolbar-right">
-            <button id="togglePlaylistEditModeBtn" class="btn btn-secondary btn-sm btn-order-icon" title="순서 편집" aria-label="순서 편집">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M16 17.01V10h-2v7.01h-3L15 21l4-3.99h-3zM9 3L5 6.99h3V14h2V6.99h3L9 3z"/></svg>
-            </button>
             <button id="togglePlaylistViewBtn" class="btn btn-secondary btn-sm btn-order-icon" title="보기 전환: 썸네일형 (클릭하여 리스트형)" aria-label="재생목록 보기 방식 전환">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M4 11h5V5H4v6zm0 7h5v-6H4v6zm6 0h5v-6h-5v6zm6 0h5v-6h-5v6zm-6-7h5V5h-5v6zm6-6v6h5V5h-5z"/></svg>
             </button>
             <label class="toggle-wrap" title="구간이 끝나면 다음 유튜버 구간으로 자동 이동합니다">
               <input type="checkbox" id="autoAdvanceToggle" checked />
-              <span>자동 연속 재생</span>
+              <span>연속 재생</span>
             </label>
+            <label class="toggle-wrap" title="현재 구간 종료 5초 전 플레이어 하단에 다음 구간 예고를 표시합니다">
+              <input type="checkbox" id="upNextToggle" checked />
+              <span>구간 예고</span>
+            </label>
+            <button id="togglePlaylistEditModeBtn" class="btn btn-secondary btn-sm btn-order-icon" title="순서 편집" aria-label="순서 편집">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M16 17.01V10h-2v7.01h-3L15 21l4-3.99h-3zM9 3L5 6.99h3V14h2V6.99h3L9 3z"/></svg>
+            </button>
           </div>
         </div>
         <ul class="segment-list" id="segmentList"></ul>
@@ -415,6 +420,23 @@
         <span>자막 사용</span>
       </label>
 
+      <div class="seg-av-row">
+        <label class="seg-av-field">
+          <span>기본 배속</span>
+          <select id="inputSpeed">
+            <option value="0.75">0.75x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2.0x</option>
+          </select>
+        </label>
+        <label class="seg-av-field">
+          <span>목표 볼륨 (<span id="inputVolumeVal">100</span>%)</span>
+          <input type="range" id="inputVolume" min="0" max="100" step="5" value="100" />
+        </label>
+      </div>
+
       <div class="modal-actions">
         <button type="button" id="cancelModalBtn" class="btn btn-ghost">취소</button>
         <button type="submit" class="btn btn-primary">재생목록에 추가</button>
@@ -459,63 +481,6 @@
         <button type="submit" class="btn btn-primary">저장</button>
       </div>
     </form>
-  </dialog>
-
-  <dialog id="geminiDialog" class="modal">
-    <div class="modal-form">
-      <div class="modal-header">
-        <h3>✨ Gemini AI 원격 제어</h3>
-        <button type="button" id="closeGeminiBtn" class="btn-icon" aria-label="닫기">✕</button>
-      </div>
-
-      <label>
-        Gemini API Key (브라우저 로컬에만 저장)
-        <div class="url-find-row">
-          <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy... 형태의 Gemini API 키 입력" />
-          <button type="button" id="saveGeminiKeyBtn" class="btn btn-secondary btn-sm btn-order-icon" title="API 키 저장" aria-label="API 키 저장">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-          </button>
-        </div>
-      </label>
-
-      <div id="geminiLog" class="gemini-log">
-        <div class="gemini-msg gemini-msg-ai">예: "2번 구간 틀어줘", "자막 끄고 1.25배속 해줘", "현재 재생목록으로 수업 활용 노트 써줘"</div>
-      </div>
-
-      <form id="geminiCommandForm" class="url-find-row">
-        <input type="text" id="geminiCommandInput" placeholder="Gemini에게 내릴 명령을 입력하세요..." required />
-        <button type="button" id="geminiVoiceBtn" class="btn btn-secondary btn-sm btn-order-icon" title="음성으로 명령하기" aria-label="음성으로 명령하기">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>
-        </button>
-        <button type="submit" id="geminiSendBtn" class="btn btn-primary btn-sm btn-order-icon" title="Gemini 실행" aria-label="Gemini 실행">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
-        </button>
-      </form>
-    </div>
-  </dialog>
-
-  <dialog id="ytLoginDialog" class="modal">
-    <div class="modal-form">
-      <div class="modal-header">
-        <h3>YouTube 계정 로그인 연결</h3>
-        <button type="button" id="closeYtLoginBtn" class="btn-icon" aria-label="닫기">✕</button>
-      </div>
-      <div class="yt-login-info">
-        <p class="yt-login-desc">
-          Google 보안 정책상 앱 내부에 로그인 창을 직접 띄울 수 없지만,
-          <strong>같은 브라우저에서 YouTube에 로그인</strong>하면 임베드 영상이 로그인 계정(YouTube Premium 등)을 공유합니다.
-        </p>
-        <ol class="yt-login-steps">
-          <li><strong>1단계:</strong> 아래 버튼으로 YouTube 로그인 창을 열어 로그인합니다.</li>
-          <li><strong>2단계:</strong> 로그인 완료 후 <strong>플레이어 세션 새로고침</strong>을 누르면 작업 내용을 유지한 채 영상에 즉시 반영됩니다.</li>
-          <li><strong>참고:</strong> 로그인 후에도 광고가 나오면 브라우저 설정에서 <code>youtube.com</code>의 <strong>타사(서드파티) 쿠키</strong>를 허용해 주세요.</li>
-        </ol>
-      </div>
-      <div class="yt-login-actions">
-        <button type="button" id="ytPopupLoginBtn" class="btn btn-primary" title="YouTube 로그인 창 열기">YouTube 로그인 창 열기</button>
-        <button type="button" id="ytReloadPlayerBtn" class="btn btn-secondary" title="플레이어 세션 새로고침">플레이어 세션 새로고침</button>
-      </div>
-    </div>
   </dialog>
 
   <dialog id="timerDialog" class="modal">
@@ -582,6 +547,26 @@
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
             <span>줌 인</span>
           </button>
+          <button type="button" class="transition-choice" data-effect="cross-dissolve" title="디졸브 (앞 영상과 다음 영상이 겹쳐지며 전환)">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><rect x="2" y="5" width="12" height="14" rx="2" opacity="0.55"/><rect x="10" y="5" width="12" height="14" rx="2" opacity="0.75"/></svg>
+            <span>디졸브</span>
+          </button>
+          <button type="button" class="transition-choice" data-effect="slide-up" title="슬라이드 위로">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><rect x="4" y="3" width="16" height="9" rx="2" opacity="0.35"/><path d="M12 10l-4.5 5H10v6h4v-6h2.5L12 10z"/></svg>
+            <span>위로</span>
+          </button>
+          <button type="button" class="transition-choice" data-effect="slide-down" title="슬라이드 아래로">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><rect x="4" y="12" width="16" height="9" rx="2" opacity="0.35"/><path d="M12 14l4.5-5H14V3h-4v6H7.5L12 14z"/></svg>
+            <span>아래로</span>
+          </button>
+          <button type="button" class="transition-choice" data-effect="wipe-left" title="와이프 (오른쪽에서 왼쪽으로 쓸어 전환)">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><rect x="3" y="5" width="8" height="14" rx="1.5" opacity="0.35"/><rect x="13" y="5" width="8" height="14" rx="1.5"/><line x1="12" y1="3" x2="12" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span>와이프</span>
+          </button>
+          <button type="button" class="transition-choice" data-effect="iris" title="아이리스 (가운데에서 원형으로 열리며 전환)">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2" opacity="0.45"/><circle cx="12" cy="12" r="4.5" fill="currentColor" fill-opacity="0.35"/></svg>
+            <span>아이리스</span>
+          </button>
         </div>
       </div>
       <div class="field-group">
@@ -628,14 +613,45 @@
         표시 시간 (0 = 수동 진행, 1 ~ 600초)
         <input type="number" id="inputImageDuration" min="0" max="600" step="1" value="5" />
       </label>
-      <label>
-        채우기 유형
-        <select id="inputImageFit">
-          <option value="fill">크기에 맞춰 늘리기 (창 크기에 맞춰 늘리기)</option>
-          <option value="contain" selected>이미지 채우기 (창 크기 안에 가장 크게 들어가게)</option>
-          <option value="cover">비례에 맞춰 채워 자르기 (이미지로 꽉 채우고 넘는 것은 자르기)</option>
-        </select>
-      </label>
+      <div class="image-fit-group">
+        <span class="image-fit-label">채우기 유형</span>
+        <input type="hidden" id="inputImageFit" value="contain" />
+        <div class="image-fit-options" id="imageFitOptions" role="radiogroup" aria-label="채우기 유형">
+          <button type="button" class="image-fit-btn" data-fit="fill" role="radio" aria-checked="false" title="크기에 맞춰 늘리기 (창 크기에 맞춰 늘리기)">
+            <svg viewBox="0 0 64 40" width="56" height="35" aria-hidden="true">
+              <rect x="2" y="2" width="60" height="36" rx="4" fill="#0f172a" stroke="#64748b" stroke-width="1.5"/>
+              <rect x="4" y="4" width="56" height="32" rx="2.5" fill="rgba(96,165,250,0.35)" stroke="#60a5fa" stroke-width="1.5"/>
+              <path d="M10 20h44M10 20l5-4M10 20l5 4M54 20l-5-4M54 20l-5 4" stroke="#e2e8f0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M32 8v24M32 8l-3.5 4M32 8l3.5 4M32 32l-3.5-4M32 32l3.5-4" stroke="#e2e8f0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="image-fit-name">늘리기</span>
+          </button>
+          <button type="button" class="image-fit-btn is-selected" data-fit="contain" role="radio" aria-checked="true" title="이미지 채우기 (창 크기 안에 가장 크게 들어가게)">
+            <svg viewBox="0 0 64 40" width="56" height="35" aria-hidden="true">
+              <rect x="2" y="2" width="60" height="36" rx="4" fill="#0f172a" stroke="#64748b" stroke-width="1.5"/>
+              <rect x="14" y="4" width="36" height="32" rx="2.5" fill="rgba(52,211,153,0.35)" stroke="#34d399" stroke-width="1.5"/>
+              <circle cx="25" cy="14" r="3" fill="#a7f3d0"/>
+              <path d="M17 31l10-10 7 7 5-5 8 8z" fill="#6ee7b7" opacity="0.85"/>
+            </svg>
+            <span class="image-fit-name">전체 맞춤</span>
+          </button>
+          <button type="button" class="image-fit-btn" data-fit="cover" role="radio" aria-checked="false" title="비례에 맞춰 채워 자르기 (이미지로 꽉 채우고 넘는 것은 자르기)">
+            <svg viewBox="0 0 64 40" width="56" height="35" aria-hidden="true">
+              <rect x="2" y="8" width="60" height="24" rx="2" fill="rgba(251,191,36,0.2)" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="3 2"/>
+              <rect x="6" y="3" width="52" height="34" rx="3.5" fill="#0f172a" stroke="#94a3b8" stroke-width="1.5"/>
+              <rect x="6" y="3" width="52" height="34" rx="3.5" fill="rgba(251,191,36,0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+              <circle cx="22" cy="14" r="3" fill="#fde68a"/>
+              <path d="M10 34l14-14 10 9 7-7 13 12z" fill="#fcd34d" opacity="0.85"/>
+              <line x1="2" y1="8" x2="6" y2="8" stroke="#fbbf24" stroke-width="1.5"/>
+              <line x1="58" y1="8" x2="62" y2="8" stroke="#fbbf24" stroke-width="1.5"/>
+              <line x1="2" y1="32" x2="6" y2="32" stroke="#fbbf24" stroke-width="1.5"/>
+              <line x1="58" y1="32" x2="62" y2="32" stroke="#fbbf24" stroke-width="1.5"/>
+            </svg>
+            <span class="image-fit-name">채워 자르기</span>
+          </button>
+        </div>
+        <div id="imageFitDesc" class="image-fit-desc">이미지 채우기: 원본 비율을 유지하면서 창 안에 전체가 보이도록 가장 크게 맞춥니다 (여백 발생 가능).</div>
+      </div>
       <div class="image-modal-preview-wrap">
         <img id="inputImagePreview" class="image-modal-preview" alt="이미지 미리보기" hidden />
         <span id="inputImagePreviewHint" class="input-thumb-hint">이미지를 선택하거나 URL을 입력하세요</span>
@@ -670,7 +686,7 @@
       <div class="settings-card">
         <div class="settings-row">
           <span>현재 앱 버전</span>
-          <strong id="settingsCurrentVersion">v1.13.0</strong>
+          <strong id="settingsCurrentVersion">v1.14.0</strong>
         </div>
         <div class="settings-row">
           <span>파일 호환 스키마</span>
@@ -687,7 +703,12 @@
     </div>
   </dialog>
 
+  <div id="undoToast" class="undo-toast" hidden role="status" aria-live="polite">
+    <span id="undoToastMessage" class="undo-toast-msg"></span>
+    <button type="button" id="undoToastBtn" class="undo-toast-btn">되돌리기 (Ctrl+Z)</button>
+  </div>
+
   <script src="https://www.youtube.com/iframe_api"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=20261221"></script>
 </body>
 </html>

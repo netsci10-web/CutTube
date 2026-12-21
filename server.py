@@ -211,36 +211,6 @@ class CuratorHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
-        if parsed.path == "/api/gemini":
-            length = int(self.headers.get("Content-Length", "0") or 0)
-            raw_body = self.rfile.read(length)
-            try:
-                req_data = json.loads(raw_body.decode("utf-8"))
-                api_key = (req_data.get("apiKey") or "").strip()
-                payload = req_data.get("payload") or {}
-                if not api_key:
-                    self._send_json(400, {"error": "Gemini API Key가 필요합니다."})
-                    return
-
-                endpoint = (
-                    "https://generativelanguage.googleapis.com/v1beta/models/"
-                    f"gemini-2.5-flash:generateContent?key={urllib.parse.quote(api_key)}"
-                )
-                req = urllib.request.Request(
-                    endpoint,
-                    data=json.dumps(payload).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
-                    method="POST",
-                )
-                with urllib.request.urlopen(req, timeout=25) as resp:
-                    resp_body = json.loads(resp.read().decode("utf-8"))
-                    self._send_json(200, resp_body)
-            except urllib.error.HTTPError as exc:
-                err_text = exc.read().decode("utf-8", errors="replace")
-                self._send_json(exc.code, {"error": err_text})
-            except Exception as exc:
-                self._send_json(500, {"error": str(exc)})
-            return
         if parsed.path == "/api/command":
             length = int(self.headers.get("Content-Length", "0") or 0)
             raw_body = self.rfile.read(length)
@@ -313,22 +283,139 @@ def open_app_window(url: str):
     webbrowser.open(url)
 
 
-if __name__ == "__main__":
-    port = 8765
+def hide_console_window():
+    if os.name != "nt" or "--console" in sys.argv:
+        return
     try:
-        server = ThreadingHTTPServer(("127.0.0.1", port), CuratorHandler)
-    except OSError:
-        server = ThreadingHTTPServer(("127.0.0.1", 0), CuratorHandler)
-        port = server.server_address[1]
-
-    url = f"http://localhost:{port}/"
-    print(f"Serving CutTube on {url}")
-    if (getattr(sys, "frozen", False) or "--app" in sys.argv) and "--no-browser" not in sys.argv:
-        print("앱 창 모드로 컷튜브를 엽니다. (이 창을 닫으면 서버가 종료됩니다.)")
-        threading.Timer(0.6, lambda: open_app_window(url)).start()
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
+        import ctypes
+        hwnd = ctypes.windll.kernel32.GetConsoleWindow()
+        if hwnd:
+            ctypes.windll.user32.ShowWindow(hwnd, 0)
+    except Exception:
         pass
-    finally:
-        server.server_close()
+
+
+def safe_log(msg: str):
+    if sys.stdout is not None:
+        try:
+            print(msg, flush=True)
+        except Exception:
+            pass
+
+
+def create_tray_icon_image(size: int = 64):
+    from PIL import Image, ImageDraw
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    pad = max(1, size // 18)
+    radius = max(4, size // 5)
+    draw.rounded_rectangle(
+        [pad, pad, size - pad, size - pad],
+        radius=radius,
+        fill=(255, 45, 85, 255),
+    )
+    lw = max(2, round(size * 0.068))
+    r = size * 0.088
+    cx = size * 0.31
+    cy1 = size * 0.36
+    cy2 = size * 0.64
+    draw.ellipse([cx - r, cy1 - r, cx + r, cy1 + r], outline="white", width=lw)
+    draw.ellipse([cx - r, cy2 - r, cx + r, cy2 + r], outline="white", width=lw)
+    draw.line([size * 0.38, size * 0.41, size * 0.76, size * 0.64], fill="white", width=lw)
+    draw.line([size * 0.38, size * 0.59, size * 0.76, size * 0.36], fill="white", width=lw)
+    return img
+
+
+if __name__ == "__main__":
+    hide_console_window()
+
+    server_lock = threading.Lock()
+    server_state = {"server": None, "thread": None, "port": 8765, "url": "http://localhost:8765/"}
+
+    def start_http_server(preferred_port: int = 8765):
+        with server_lock:
+            try:
+                srv = ThreadingHTTPServer(("127.0.0.1", preferred_port), CuratorHandler)
+            except OSError:
+                srv = ThreadingHTTPServer(("127.0.0.1", 0), CuratorHandler)
+            actual_port = srv.server_address[1]
+            actual_url = f"http://localhost:{actual_port}/"
+            th = threading.Thread(target=srv.serve_forever, daemon=True)
+            th.start()
+            server_state["server"] = srv
+            server_state["thread"] = th
+            server_state["port"] = actual_port
+            server_state["url"] = actual_url
+            safe_log(f"Serving CutTube on {actual_url}")
+            return actual_url
+
+    def stop_http_server():
+        with server_lock:
+            srv = server_state.get("server")
+            th = server_state.get("thread")
+            server_state["server"] = None
+            server_state["thread"] = None
+        if srv is not None:
+            try:
+                srv.shutdown()
+            except Exception:
+                pass
+            try:
+                srv.server_close()
+            except Exception:
+                pass
+        if th is not None:
+            th.join(timeout=2.0)
+
+    url = start_http_server(8765)
+    if (getattr(sys, "frozen", False) or "--app" in sys.argv) and "--no-browser" not in sys.argv:
+        threading.Timer(0.6, lambda: open_app_window(server_state["url"])).start()
+
+    use_tray = os.name == "nt" and "--no-tray" not in sys.argv
+    tray_started = False
+    if use_tray:
+        try:
+            import pystray
+
+            def on_open(icon, item):
+                open_app_window(server_state["url"])
+
+            def on_restart(icon, item):
+                preferred = server_state.get("port", 8765)
+                stop_http_server()
+                new_url = start_http_server(preferred)
+                icon.title = f"컷튜브 서버 실행 중 ({new_url})"
+                try:
+                    icon.notify(f"서버를 재시작했습니다.\n{new_url}", "컷튜브 (CutTube)")
+                except Exception:
+                    pass
+
+            def on_quit(icon, item):
+                stop_http_server()
+                icon.stop()
+
+            menu = pystray.Menu(
+                pystray.MenuItem("컷튜브 열기", on_open, default=True),
+                pystray.MenuItem("서버 재시작", on_restart),
+                pystray.Menu.SEPARATOR,
+                pystray.MenuItem("서버 종료", on_quit),
+            )
+            tray_icon = pystray.Icon(
+                "CutTube",
+                create_tray_icon_image(64),
+                f"컷튜브 서버 실행 중 ({url})",
+                menu,
+            )
+            tray_started = True
+            tray_icon.run()
+        except Exception as exc:
+            safe_log(f"Tray unavailable, running without tray: {exc}")
+
+    if not tray_started:
+        try:
+            while server_state.get("thread") is not None:
+                server_state["thread"].join(timeout=0.5)
+        except KeyboardInterrupt:
+            pass
+        finally:
+            stop_http_server()

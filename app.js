@@ -1,4 +1,4 @@
-const APP_VERSION = '1.13.0';
+const APP_VERSION = '1.14.0';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -67,27 +67,186 @@ const TRANSITION_LABELS = {
   flash: '화이트 플래시',
   'slide-left': '슬라이드 왼쪽',
   'slide-right': '슬라이드 오른쪽',
-  zoom: '줌 인'
+  zoom: '줌 인',
+  'cross-dissolve': '디졸브',
+  'slide-up': '슬라이드 위로',
+  'slide-down': '슬라이드 아래로',
+  'wipe-left': '와이프',
+  iris: '아이리스'
 };
+const SLOT_FX_CLASSES = [
+  'is-incoming',
+  'in-zoom',
+  'in-slide-left',
+  'in-slide-right',
+  'in-slide-up',
+  'in-slide-down',
+  'in-cross-dissolve',
+  'in-wipe-left',
+  'in-iris',
+  'in-fade',
+  'in-flash',
+  'video-fx-zoom',
+  'video-fx-slide-left',
+  'video-fx-slide-right',
+  'video-fx-slide-up',
+  'video-fx-slide-down'
+];
 let activeTransitionState = { effect: null, duration: 1, token: null };
 let transitionAdvanceTimer = null;
 let editingTransitionIndex = null;
 const PLAYLIST_VIEW_KEY = 'tube_curator_playlist_view';
-let playlistViewMode = localStorage.getItem(PLAYLIST_VIEW_KEY) === 'list' ? 'list' : 'thumb';
+const _savedPlaylistView = localStorage.getItem(PLAYLIST_VIEW_KEY);
+let playlistViewMode = ['thumb', 'card', 'list', 'compact'].includes(_savedPlaylistView)
+  ? _savedPlaylistView
+  : 'thumb';
+const UP_NEXT_KEY = 'tube_curator_up_next';
+const UP_NEXT_LEAD_SECONDS = 5;
+let upNextEnabled = localStorage.getItem(UP_NEXT_KEY) !== 'false';
+const YT_ERROR_LABELS = {
+  2: '잘못된 영상 ID',
+  5: 'HTML5 재생 오류',
+  100: '삭제/비공개 영상',
+  101: '임베드 재생 금지',
+  150: '임베드 재생 금지',
+  153: '임베드 재생 차단'
+};
+let playerToastTimer = null;
+let errorSkipTimer = null;
+let consecutiveErrorSkips = 0;
+let undoState = null;
+let undoToastTimer = null;
+
+function hideUndoToast() {
+  const el = document.getElementById('undoToast');
+  if (undoToastTimer) {
+    clearTimeout(undoToastTimer);
+    undoToastTimer = null;
+  }
+  undoState = null;
+  if (el) el.hidden = true;
+}
+
+function showUndoToast(message, snapshot, durationMs = 5000) {
+  const el = document.getElementById('undoToast');
+  const msgEl = document.getElementById('undoToastMessage');
+  if (!el || !msgEl) return;
+  if (undoToastTimer) {
+    clearTimeout(undoToastTimer);
+    undoToastTimer = null;
+  }
+  undoState = snapshot;
+  msgEl.textContent = message;
+  el.hidden = false;
+  undoToastTimer = setTimeout(() => {
+    hideUndoToast();
+  }, durationMs);
+}
+
+function captureSegmentUndoSnapshot(wasDelete = false) {
+  return {
+    fileId: typeof fileStore !== 'undefined' && fileStore ? fileStore.activeFileId : null,
+    segments: JSON.parse(JSON.stringify(lesson.segments)),
+    currentIndex,
+    wasDelete
+  };
+}
+
+function performUndo() {
+  if (!undoState) return false;
+  const activeFileId = typeof fileStore !== 'undefined' && fileStore ? fileStore.activeFileId : null;
+  if (undoState.fileId !== activeFileId) {
+    hideUndoToast();
+    return false;
+  }
+  const snapshot = undoState;
+  hideUndoToast();
+  lesson.segments = snapshot.segments;
+  currentIndex = Math.max(0, Math.min(snapshot.currentIndex, lesson.segments.length - 1));
+  saveLesson();
+  if (snapshot.wasDelete) {
+    playSegment(currentIndex, false);
+  } else {
+    renderUI();
+    broadcastState();
+  }
+  return true;
+}
+
+function showPlayerToast(message, durationMs = 3000) {
+  const el = document.getElementById('playerToast');
+  if (!el) return;
+  if (playerToastTimer) {
+    clearTimeout(playerToastTimer);
+    playerToastTimer = null;
+  }
+  el.textContent = message;
+  el.hidden = false;
+  playerToastTimer = setTimeout(() => {
+    playerToastTimer = null;
+    el.hidden = true;
+  }, durationMs);
+}
+
+function handlePlayerError(errorCode) {
+  hideUpNextBanner();
+  if (errorSkipTimer) return;
+  const currentSeg = lesson.segments[currentIndex];
+  const segTitle = currentSeg && currentSeg.title ? `"${currentSeg.title}" ` : '';
+  const reason = YT_ERROR_LABELS[errorCode] || `오류 코드 ${errorCode}`;
+  const autoAdvanceEl = document.getElementById('autoAdvanceToggle');
+  const autoAdvance = Boolean(autoAdvanceEl && autoAdvanceEl.checked);
+  const activeCount = autoAdvance
+    ? lesson.segments.filter((s) => s && s.autoPlay !== false).length
+    : lesson.segments.length;
+
+  consecutiveErrorSkips += 1;
+  if (activeCount > 0 && consecutiveErrorSkips >= activeCount) {
+    consecutiveErrorSkips = 0;
+    showPlayerToast(`재생 불가(${reason}) — 연속 실패가 활성 항목 수(${activeCount}개)에 도달해 자동 이동을 중단했습니다`, 4500);
+    return;
+  }
+
+  const nextIdx = getUpNextTargetIndex(currentIndex);
+  if (nextIdx !== -1) {
+    showPlayerToast(`${segTitle}재생 불가(${reason}) → 다음 항목으로 이동`, 2600);
+    errorSkipTimer = setTimeout(() => {
+      errorSkipTimer = null;
+      playSegment(nextIdx, true);
+    }, 1500);
+  } else {
+    consecutiveErrorSkips = 0;
+    showPlayerToast(`${segTitle}재생 불가(${reason}) — 이동할 다음 항목이 없습니다`, 4000);
+  }
+}
 const VIEW_THUMB_ICON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M4 11h5V5H4v6zm0 7h5v-6H4v6zm6 0h5v-6h-5v6zm6 0h5v-6h-5v6zm-6-7h5V5h-5v6zm6-6v6h5V5h-5z"/></svg>';
+const VIEW_CARD_ICON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v7h16V6H4zm0 9v3h16v-3H4z"/></svg>';
 const VIEW_LIST_ICON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>';
+const VIEW_COMPACT_ICON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/></svg>';
 
 function updatePlaylistViewUI() {
   const listEl = document.getElementById('segmentList');
   const btn = document.getElementById('togglePlaylistViewBtn');
   if (listEl) {
+    listEl.classList.toggle('view-compact', playlistViewMode === 'compact');
     listEl.classList.toggle('view-list', playlistViewMode === 'list');
+    listEl.classList.toggle('view-card', playlistViewMode === 'card');
     listEl.classList.toggle('view-thumb', playlistViewMode === 'thumb');
   }
   if (btn) {
-    const isThumb = playlistViewMode === 'thumb';
-    btn.innerHTML = isThumb ? VIEW_THUMB_ICON_SVG : VIEW_LIST_ICON_SVG;
-    btn.title = isThumb ? '보기 전환: 썸네일형 (클릭하여 리스트형)' : '보기 전환: 리스트형 (클릭하여 썸네일형)';
+    if (playlistViewMode === 'card') {
+      btn.innerHTML = VIEW_CARD_ICON_SVG;
+      btn.title = '보기 전환: 카드 뷰 (클릭하여 리스트형)';
+    } else if (playlistViewMode === 'list') {
+      btn.innerHTML = VIEW_LIST_ICON_SVG;
+      btn.title = '보기 전환: 리스트형 (클릭하여 컴팩트 모드)';
+    } else if (playlistViewMode === 'compact') {
+      btn.innerHTML = VIEW_COMPACT_ICON_SVG;
+      btn.title = '보기 전환: 컴팩트 모드 (클릭하여 썸네일형)';
+    } else {
+      btn.innerHTML = VIEW_THUMB_ICON_SVG;
+      btn.title = '보기 전환: 썸네일형 (클릭하여 카드 뷰)';
+    }
     btn.setAttribute('aria-label', btn.title);
   }
 }
@@ -159,6 +318,11 @@ function normalizeSegmentItem(rawSeg, idx = 0) {
     : null;
   const rawThumbDur = Number(s.thumbDuration);
   const thumbDuration = Number.isFinite(rawThumbDur) && rawThumbDur > 0 ? rawThumbDur : null;
+  const rawSpeed = Number(s.speed);
+  const speed = [0.75, 1, 1.25, 1.5, 2].includes(rawSpeed) ? rawSpeed : 1;
+  const rawVol = s.volume;
+  const parsedVol = rawVol !== null && rawVol !== undefined && rawVol !== '' ? Number(rawVol) : 100;
+  const volume = Number.isFinite(parsedVol) ? Math.max(0, Math.min(100, Math.round(parsedVol))) : 100;
   return {
     id: s.id || `seg-${Date.now()}-${idx}`,
     type: 'video',
@@ -170,7 +334,9 @@ function normalizeSegmentItem(rawSeg, idx = 0) {
     useCaptions,
     loop: Boolean(s.loop),
     thumbTime,
-    thumbDuration
+    thumbDuration,
+    speed,
+    volume
   };
 }
 
@@ -266,6 +432,7 @@ let advancingLock = false;
 let captionsEnabled = true;
 let blackScreenActive = false;
 const SPEED_OPTIONS = [1, 1.25, 1.5, 2, 0.75];
+let currentVolume = 100;
 let speedIndex = 0;
 const QUALITY_OPTIONS = [
   { key: 'default', label: '자동' },
@@ -455,6 +622,7 @@ function ensureSlotPlayer(slot, videoId, startSeconds, autoplay = false, caption
         if (slot !== activeSlot) return;
         updatePlayPauseButton(event.data === YT.PlayerState.PLAYING);
         if (event.data === YT.PlayerState.PLAYING) {
+          consecutiveErrorSkips = 0;
           applyCaptionsModule();
           applyPlaybackSettings();
         }
@@ -462,6 +630,10 @@ function ensureSlotPlayer(slot, videoId, startSeconds, autoplay = false, caption
         if (event.data === YT.PlayerState.ENDED) {
           handleSegmentEnd();
         }
+      },
+      onError: (event) => {
+        if (slot !== activeSlot) return;
+        handlePlayerError(event.data);
       }
     }
   });
@@ -492,10 +664,10 @@ function swapActiveSlot(nextSlot) {
   player = players[nextSlot];
   playerReady = slotReady[nextSlot];
   if (oldEl) {
-    oldEl.classList.remove('is-active', 'is-incoming', 'in-zoom', 'in-slide-left', 'in-slide-right', 'video-fx-slide-left', 'video-fx-slide-right');
+    oldEl.classList.remove('is-active', ...SLOT_FX_CLASSES);
   }
   if (newEl) {
-    newEl.classList.remove('is-incoming', 'in-zoom', 'in-slide-left', 'in-slide-right', 'video-fx-slide-left', 'video-fx-slide-right');
+    newEl.classList.remove(...SLOT_FX_CLASSES);
     newEl.classList.add('is-active');
   }
   pendingSwapSlot = null;
@@ -759,6 +931,16 @@ function toggleMute() {
   }
 }
 
+function syncPlaybackSettingsFromSegment(seg) {
+  if (!seg || !isMediaSegment(seg) || seg.type === 'image') return;
+  const segSpeed = Number(seg.speed);
+  const idx = SPEED_OPTIONS.indexOf(segSpeed);
+  speedIndex = idx !== -1 ? idx : 0;
+  const segVol = seg.volume;
+  const parsedVol = segVol !== null && segVol !== undefined && segVol !== '' ? Number(segVol) : 100;
+  currentVolume = Number.isFinite(parsedVol) ? Math.max(0, Math.min(100, Math.round(parsedVol))) : 100;
+}
+
 function applyPlaybackSettings() {
   const rate = SPEED_OPTIONS[speedIndex];
   const quality = QUALITY_OPTIONS[qualityIndex];
@@ -773,6 +955,9 @@ function applyPlaybackSettings() {
   try {
     if (typeof player.setPlaybackRate === 'function') {
       player.setPlaybackRate(rate);
+    }
+    if (typeof player.setVolume === 'function') {
+      player.setVolume(currentVolume);
     }
     if (typeof player.setPlaybackQuality === 'function' && quality.key !== 'default') {
       player.setPlaybackQuality(quality.key);
@@ -859,13 +1044,21 @@ function startMonitor() {
     const seg = lesson.segments[currentIndex];
     if (!seg || seg.type === 'pause' || seg.type === 'timer' || seg.type === 'transition' || seg.type === 'image') return;
 
-    const now = player.getCurrentTime();
-    const elapsed = Math.max(0, now - seg.start);
+    const now = Number(player.getCurrentTime()) || 0;
+    const ytDuration = typeof player.getDuration === 'function' ? Number(player.getDuration()) || 0 : 0;
+    const segEnd = Number(seg.end);
+    const effectiveEnd = ytDuration > 0 && Number.isFinite(segEnd) && segEnd > ytDuration ? ytDuration : segEnd;
+    const elapsed = Math.max(0, now - (Number(seg.start) || 0));
     updateProgressDisplay(elapsed);
 
     const state = player.getPlayerState();
     updatePlayPauseButton(state === YT.PlayerState.PLAYING);
-    if (state === YT.PlayerState.PLAYING && now >= seg.end && !advancingLock) {
+    if (state === YT.PlayerState.PLAYING) {
+      updateUpNextBanner(effectiveEnd - now);
+    } else if (state !== YT.PlayerState.BUFFERING) {
+      hideUpNextBanner();
+    }
+    if (state === YT.PlayerState.PLAYING && now >= effectiveEnd && !advancingLock) {
       advancingLock = true;
       handleSegmentEnd();
       setTimeout(() => {
@@ -887,7 +1080,77 @@ function findNextAutoPlayIndex(fromIdx) {
   return -1;
 }
 
+function getUpNextTargetIndex(fromIdx) {
+  const autoAdvanceEl = document.getElementById('autoAdvanceToggle');
+  const autoAdvance = Boolean(autoAdvanceEl && autoAdvanceEl.checked);
+  if (autoAdvance) return findNextAutoPlayIndex(fromIdx);
+  return fromIdx + 1 < lesson.segments.length ? fromIdx + 1 : -1;
+}
+
+function getUpNextPreviewIndex(fromIdx) {
+  const autoAdvanceEl = document.getElementById('autoAdvanceToggle');
+  const autoAdvance = Boolean(autoAdvanceEl && autoAdvanceEl.checked);
+  for (let i = fromIdx + 1; i < lesson.segments.length; i += 1) {
+    const s = lesson.segments[i];
+    if (!s) continue;
+    if (!isMediaSegment(s)) continue;
+    if (autoAdvance && s.autoPlay === false) continue;
+    return i;
+  }
+  return -1;
+}
+
+function formatUpNextTimeRange(seg) {
+  if (!seg) return '';
+  if (isMediaSegment(seg) && seg.type !== 'image') {
+    return `(${formatTime(Number(seg.start) || 0)} ~ ${formatTime(Number(seg.end) || 0)})`;
+  }
+  const dur = getItemDuration(seg);
+  if (dur > 0) return `(${formatTime(dur)})`;
+  return '';
+}
+
+function hideUpNextBanner() {
+  const banner = document.getElementById('upNextBanner');
+  if (!banner) return;
+  banner.hidden = true;
+  delete banner.dataset.nextIndex;
+}
+
+function updateUpNextBanner(remainingSeconds) {
+  const banner = document.getElementById('upNextBanner');
+  if (!banner) return;
+  if (!upNextEnabled) {
+    hideUpNextBanner();
+    return;
+  }
+  const currentSeg = lesson.segments[currentIndex];
+  if (!currentSeg || (currentSeg.loop && currentSeg.type !== 'pause' && currentSeg.type !== 'timer')) {
+    hideUpNextBanner();
+    return;
+  }
+  if (!Number.isFinite(remainingSeconds) || remainingSeconds <= 0 || remainingSeconds > UP_NEXT_LEAD_SECONDS) {
+    hideUpNextBanner();
+    return;
+  }
+  const nextIdx = getUpNextPreviewIndex(currentIndex);
+  if (nextIdx === -1 || !lesson.segments[nextIdx]) {
+    hideUpNextBanner();
+    return;
+  }
+  const nextSeg = lesson.segments[nextIdx];
+  const titleEl = document.getElementById('upNextTitle');
+  const timeEl = document.getElementById('upNextTime');
+  const countdownEl = document.getElementById('upNextCountdown');
+  if (titleEl) titleEl.textContent = nextSeg.title || '다음 구간';
+  if (timeEl) timeEl.textContent = formatUpNextTimeRange(nextSeg);
+  if (countdownEl) countdownEl.textContent = `${Math.ceil(remainingSeconds)}초`;
+  banner.dataset.nextIndex = String(nextIdx);
+  banner.hidden = false;
+}
+
 function handleSegmentEnd() {
+  hideUpNextBanner();
   const currentSeg = lesson.segments[currentIndex];
   if (currentSeg && currentSeg.loop && currentSeg.type !== 'pause' && currentSeg.type !== 'timer') {
     playSegment(currentIndex, true);
@@ -947,6 +1210,7 @@ function startTimerCountdown(seg) {
     document.getElementById('currentTimeRange').textContent = `남은 대기: ${formatTime(remaining)}`;
     updateVideoStatusBadge(seg, remaining);
     updateProgressDisplay(waitTimerElapsed);
+    updateUpNextBanner(remaining);
     broadcastState();
     if (waitTimerElapsed >= dur) {
       stopWaitTimer();
@@ -969,12 +1233,13 @@ function getPreviewSrcForSegment(seg) {
 }
 
 function playTransitionEffect(effect, duration, incomingSeg = null) {
+  const safeEffect = TRANSITION_LABELS[effect] ? effect : 'fade';
   const dur = Math.max(0.1, Math.min(60, Number(duration) || 1));
   const token = `fx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const incomingSrc = getPreviewSrcForSegment(incomingSeg);
-  activeTransitionState = { effect: effect || 'fade', duration: dur, token, incomingSrc };
-  const isSlide = effect === 'slide-left' || effect === 'slide-right';
-  const isZoom = effect === 'zoom';
+  activeTransitionState = { effect: safeEffect, duration: dur, token, incomingSrc };
+  const isPushSlide = safeEffect === 'slide-left' || safeEffect === 'slide-right' || safeEffect === 'slide-up' || safeEffect === 'slide-down';
+  const isOverlayFlash = safeEffect === 'fade' || safeEffect === 'flash';
   const activeEl = getSlotEl(activeSlot);
   const incomingIsVideo = Boolean(
     incomingSeg &&
@@ -985,30 +1250,43 @@ function playTransitionEffect(effect, duration, incomingSeg = null) {
     incomingSeg.videoId
   );
 
-  if ((isSlide || isZoom) && incomingIsVideo && activeEl) {
+  // Use dual-slot outgoing (previous last frame) -> incoming (next first frame) for ALL transitions
+  if (incomingIsVideo && activeEl) {
     const standby = getStandbySlot();
     const standbyEl = getSlotEl(standby);
     ensureSlotPlayer(standby, incomingSeg.videoId, incomingSeg.start || 0, true, incomingSeg.useCaptions !== false);
     pendingSwapSlot = standby;
     if (standbyEl) {
-      standbyEl.classList.remove('is-active', 'is-incoming', 'in-zoom', 'in-slide-left', 'in-slide-right', 'video-fx-slide-left', 'video-fx-slide-right');
-      activeEl.classList.remove('is-incoming', 'in-zoom', 'in-slide-left', 'in-slide-right', 'video-fx-slide-left', 'video-fx-slide-right');
+      standbyEl.classList.remove('is-active', ...SLOT_FX_CLASSES);
+      activeEl.classList.remove(...SLOT_FX_CLASSES);
       standbyEl.style.setProperty('--fx-dur', `${dur}s`);
       activeEl.style.setProperty('--fx-dur', `${dur}s`);
       standbyEl.classList.add('is-incoming');
       void standbyEl.offsetWidth;
       void activeEl.offsetWidth;
-      if (isSlide) {
-        activeEl.classList.add(`video-fx-${effect}`);
-        standbyEl.classList.add(`in-${effect}`);
-      } else {
-        standbyEl.classList.add('in-zoom');
+      if (isPushSlide) {
+        activeEl.classList.add(`video-fx-${safeEffect}`);
+      }
+      standbyEl.classList.add(`in-${safeEffect}`);
+    }
+    if (isOverlayFlash) {
+      const overlay = document.getElementById('transitionOverlay');
+      if (overlay) {
+        overlay.className = 'transition-overlay';
+        overlay.style.setProperty('--fx-dur', `${dur}s`);
+        overlay.hidden = false;
+        void overlay.offsetWidth;
+        overlay.classList.add(`fx-${safeEffect}`);
+        setTimeout(() => {
+          overlay.hidden = true;
+          overlay.className = 'transition-overlay';
+        }, dur * 1000 + 180);
       }
     }
     return dur;
   }
 
-  if ((isSlide || isZoom) && activeEl) {
+  if (activeEl && !isOverlayFlash) {
     const incoming = document.getElementById('slideIncomingPanel');
     const incomingImg = document.getElementById('slideIncomingImg');
     if (incoming && incomingImg) {
@@ -1016,18 +1294,16 @@ function playTransitionEffect(effect, duration, incomingSeg = null) {
       incoming.className = 'slide-incoming-panel';
       incoming.style.setProperty('--fx-dur', `${dur}s`);
       incoming.hidden = false;
-      activeEl.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
+      activeEl.classList.remove(...SLOT_FX_CLASSES);
       activeEl.style.setProperty('--fx-dur', `${dur}s`);
       void incoming.offsetWidth;
       void activeEl.offsetWidth;
-      if (isSlide) {
-        activeEl.classList.add(`video-fx-${effect}`);
-        incoming.classList.add(`in-${effect}`);
-      } else {
-        incoming.classList.add('in-zoom');
+      if (isPushSlide) {
+        activeEl.classList.add(`video-fx-${safeEffect}`);
       }
+      incoming.classList.add(`in-${safeEffect}`);
       setTimeout(() => {
-        activeEl.classList.remove('video-fx-zoom', 'video-fx-slide-left', 'video-fx-slide-right');
+        activeEl.classList.remove(...SLOT_FX_CLASSES);
         incoming.hidden = true;
         incoming.className = 'slide-incoming-panel';
       }, dur * 1000 + 250);
@@ -1041,7 +1317,7 @@ function playTransitionEffect(effect, duration, incomingSeg = null) {
     overlay.style.setProperty('--fx-dur', `${dur}s`);
     overlay.hidden = false;
     void overlay.offsetWidth;
-    overlay.classList.add(`fx-${effect || 'fade'}`);
+    overlay.classList.add(`fx-${safeEffect}`);
   }
   setTimeout(() => {
     if (overlay) {
@@ -1067,6 +1343,11 @@ function updateImageOverlay(seg) {
 
 function playSegmentAt(index, targetTime, autoplay = true) {
   if (index < 0 || index >= lesson.segments.length) return;
+  hideUpNextBanner();
+  if (errorSkipTimer) {
+    clearTimeout(errorSkipTimer);
+    errorSkipTimer = null;
+  }
   stopWaitTimer();
   if (transitionAdvanceTimer) {
     clearTimeout(transitionAdvanceTimer);
@@ -1099,7 +1380,7 @@ function playSegmentAt(index, targetTime, autoplay = true) {
       player.pauseVideo();
     }
     const nextSeg = lesson.segments[currentIndex + 1] || null;
-    const isFullDur = seg.effect === 'slide-left' || seg.effect === 'slide-right' || seg.effect === 'zoom';
+    const isFullDur = true;
     const dur = playTransitionEffect(seg.effect || 'fade', seg.duration || 1, nextSeg);
     renderUI();
     updateProgressDisplay(0);
@@ -1117,6 +1398,7 @@ function playSegmentAt(index, targetTime, autoplay = true) {
             captionsEnabled = nSeg.useCaptions !== false;
             playerCaptionsState = captionsEnabled;
             updateCaptionsButtonUI();
+            syncPlaybackSettingsFromSegment(nSeg);
           }
           renderUI();
           updateProgressDisplay(0);
@@ -1155,6 +1437,7 @@ function playSegmentAt(index, targetTime, autoplay = true) {
   const clampedTime = Math.min(Math.max(seg.start, targetTime), Math.max(seg.start, seg.end - 1));
   captionsEnabled = seg.useCaptions !== false;
   updateCaptionsButtonUI();
+  syncPlaybackSettingsFromSegment(seg);
 
   renderUI();
   updateProgressDisplay(clampedTime - seg.start);
@@ -1173,6 +1456,7 @@ function playSegmentAt(index, targetTime, autoplay = true) {
     if (sameVideo && typeof player.seekTo === 'function') {
       player.seekTo(clampedTime, true);
       if (captionsChanged) applyCaptionsModule();
+      applyPlaybackSettings();
       if (autoplay) player.playVideo();
     } else if (autoplay && typeof player.loadVideoById === 'function') {
       player.loadVideoById({ videoId: seg.videoId, startSeconds: Math.floor(clampedTime) });
@@ -1381,7 +1665,7 @@ function renderFileList() {
         li.innerHTML = `
           <span class="drag-handle" title="드래그하여 이동">⋮⋮</span>
           <div class="segment-info">
-            <div class="segment-title">${escapeHtml(file.title)}</div>
+            <div class="segment-title">· ${escapeHtml(file.title)}</div>
             <div class="segment-meta">
               <span>${escapeHtml(file.badge || '미분류')}</span>
               <span>• ${countMediaSegments(file.segments)}개 구간</span>
@@ -1471,6 +1755,7 @@ async function deleteFile(fileId) {
 function moveSegment(idx, delta) {
   const targetIdx = idx + delta;
   if (targetIdx < 0 || targetIdx >= lesson.segments.length) return;
+  const snapshot = captureSegmentUndoSnapshot(false);
   const [moved] = lesson.segments.splice(idx, 1);
   lesson.segments.splice(targetIdx, 0, moved);
 
@@ -1483,10 +1768,12 @@ function moveSegment(idx, delta) {
   saveLesson();
   renderUI();
   broadcastState();
+  showUndoToast('재생목록 순서를 변경했습니다.', snapshot);
 }
 
 function reorderSegment(fromIdx, toIdx) {
   if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= lesson.segments.length || toIdx >= lesson.segments.length) return;
+  const snapshot = captureSegmentUndoSnapshot(false);
   const activeId = lesson.segments[currentIndex]?.id;
   const [moved] = lesson.segments.splice(fromIdx, 1);
   lesson.segments.splice(toIdx, 0, moved);
@@ -1499,6 +1786,7 @@ function reorderSegment(fromIdx, toIdx) {
   saveLesson();
   renderUI();
   broadcastState();
+  showUndoToast('재생목록 순서를 변경했습니다.', snapshot);
 }
 
 let editingThumbDataUrl = null;
@@ -1646,8 +1934,10 @@ function renderSegmentListOnly() {
     return;
   }
 
+  let mediaSeq = 0;
   lesson.segments.forEach((item, idx) => {
     const isBreak = item.type === 'pause' || item.type === 'timer' || item.type === 'transition';
+    if (!isBreak) mediaSeq += 1;
     const li = document.createElement('li');
     const isAutoSkip = item.autoPlay === false;
     li.className = `segment-item${idx === currentIndex ? ' active' : ''}${isAutoSkip ? ' is-auto-skip' : ''}${item.type === 'pause' ? ' is-pause' : item.type === 'timer' ? ' is-timer' : item.type === 'transition' ? ' is-transition' : ''}`;
@@ -1670,7 +1960,7 @@ function renderSegmentListOnly() {
               : item.title;
       li.innerHTML = `
         <span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span>
-        <label class="break-auto-check" title="자동 연속 재생 포함"><input type="checkbox" class="seg-auto-checkbox" ${item.autoPlay !== false ? 'checked' : ''} /></label>
+        <label class="break-auto-check" title="연속 재생 포함"><input type="checkbox" class="seg-auto-checkbox" ${item.autoPlay !== false ? 'checked' : ''} /></label>
         <div class="segment-info">
           <div class="segment-title" title="${escapeHtml(item.title)}">${escapeHtml(displayTitle)}</div>
           <div class="segment-meta"><span>${desc}</span></div>
@@ -1685,12 +1975,14 @@ function renderSegmentListOnly() {
     } else if (item.type === 'image') {
       const dur = getItemDuration(item);
       const desc = dur > 0 ? `🖼 그림 • ${formatTime(dur)}` : '🖼 그림 • 수동 진행';
+      const memoText = String(item.memo || item.note || '').trim();
       li.innerHTML = `
         <span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span>
-        ${item.imageSrc ? `<div class="segment-thumb-wrap"><img class="segment-thumb" src="${escapeHtml(item.imageSrc)}" alt="" loading="lazy" /><span class="segment-source-badge is-image" title="그림 자료" aria-label="그림 자료">${IMAGE_SOURCE_SVG}</span><label class="segment-auto-check" title="자동 연속 재생 포함"><input type="checkbox" class="seg-auto-checkbox" ${item.autoPlay !== false ? 'checked' : ''} /></label></div>` : ''}
+        ${item.imageSrc ? `<div class="segment-thumb-wrap"><img class="segment-thumb" src="${escapeHtml(item.imageSrc)}" alt="" loading="lazy" /><span class="segment-source-badge is-image" title="그림 자료" aria-label="그림 자료">${IMAGE_SOURCE_SVG}</span><label class="segment-auto-check" title="연속 재생 포함"><input type="checkbox" class="seg-auto-checkbox" ${item.autoPlay !== false ? 'checked' : ''} /></label></div>` : ''}
         <div class="segment-info">
-          <div class="segment-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
+          <div class="segment-title" title="${escapeHtml(item.title)}"><span class="segment-order-badge is-image">${mediaSeq}</span>${escapeHtml(item.title)}</div>
           <div class="segment-meta"><span>${desc}</span></div>
+          ${memoText ? `<div class="segment-memo">${escapeHtml(memoText)}</div>` : ''}
         </div>
         <div class="file-actions">
           <button class="btn-item-edit btn-edit-seg" title="그림 편집" aria-label="그림 편집">${EDIT_ICON_SVG}</button>
@@ -1701,15 +1993,20 @@ function renderSegmentListOnly() {
     } else {
       const thumbUrl = getSegmentThumbnailUrl(item.videoId, item.thumbTime, item.thumbDuration, item.thumbDataUrl, item.thumbStill);
       const hasCustomThumb = item.thumbTime !== null && item.thumbTime !== undefined && item.thumbTime !== '' && !Number.isNaN(Number(item.thumbTime));
+      const memoText = String(item.memo || item.note || '').trim();
+      const segSpeed = Number(item.speed) || 1;
+      const segVol = item.volume !== null && item.volume !== undefined && item.volume !== '' ? Math.round(Number(item.volume)) : 100;
+      const avChips = `${segSpeed !== 1 ? `<span class="seg-av-chip">${segSpeed}x</span>` : ''}${Number.isFinite(segVol) && segVol !== 100 ? `<span class="seg-av-chip">🔊${segVol}%</span>` : ''}`;
       li.innerHTML = `
         <span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span>
-        ${thumbUrl ? `<div class="segment-thumb-wrap"><img class="segment-thumb" src="${thumbUrl}" alt="" loading="lazy" /><span class="segment-source-badge is-video" title="유튜브 영상" aria-label="유튜브 영상">${VIDEO_SOURCE_SVG}</span><label class="segment-auto-check" title="자동 연속 재생 포함"><input type="checkbox" class="seg-auto-checkbox" ${item.autoPlay !== false ? 'checked' : ''} /></label>${hasCustomThumb ? `<span class="segment-thumb-badge">${formatTime(Number(item.thumbTime))}</span>` : ''}</div>` : ''}
+        ${thumbUrl ? `<div class="segment-thumb-wrap"><img class="segment-thumb" src="${thumbUrl}" alt="" loading="lazy" /><span class="segment-source-badge is-video" title="유튜브 영상" aria-label="유튜브 영상">${VIDEO_SOURCE_SVG}</span><label class="segment-auto-check" title="연속 재생 포함"><input type="checkbox" class="seg-auto-checkbox" ${item.autoPlay !== false ? 'checked' : ''} /></label>${hasCustomThumb ? `<span class="segment-thumb-badge">${formatTime(Number(item.thumbTime))}</span>` : ''}</div>` : ''}
         <div class="segment-info">
-          <div class="segment-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
+          <div class="segment-title" title="${escapeHtml(item.title)}"><span class="segment-order-badge is-video">${mediaSeq}</span>${escapeHtml(item.title)}</div>
           <div class="segment-meta">
             <span class="segment-meta-channel">${escapeHtml(item.channel)}</span>
-            <span>• ${formatTime(item.start)}~${formatTime(item.end)} (${formatTime(getItemDuration(item))})</span>
+            <span>• ${formatTime(item.start)}~${formatTime(item.end)} (${formatTime(getItemDuration(item))})</span>${avChips}
           </div>
+          ${memoText ? `<div class="segment-memo">${escapeHtml(memoText)}</div>` : ''}
         </div>
         <div class="file-actions">
           <button class="btn-item-edit btn-play-seg" title="이 구간 재생" aria-label="이 구간 재생">${PLAY_SM_ICON_SVG}</button>
@@ -1798,7 +2095,17 @@ function renderSegmentListOnly() {
         deleteSegment(idx);
         return;
       }
-      playSegment(idx, true);
+      if (idx !== currentIndex) {
+        playSegment(idx, false);
+      }
+    });
+    li.addEventListener('dblclick', (e) => {
+      if (e.target.closest('.file-actions, .segment-auto-check, .break-auto-check')) return;
+      if (idx === currentIndex) {
+        handlePlayPauseClick();
+      } else {
+        playSegment(idx, true);
+      }
     });
     listEl.appendChild(li);
   });
@@ -1905,12 +2212,14 @@ async function deleteSegment(idx) {
   }
   const target = lesson.segments[idx];
   if (!(await showConfirmDialog(`"${target ? target.title : '이 구간'}"을(를) 재생목록에서 삭제할까요?`))) return;
+  const snapshot = captureSegmentUndoSnapshot(true);
   lesson.segments.splice(idx, 1);
   if (currentIndex >= lesson.segments.length) {
     currentIndex = lesson.segments.length - 1;
   }
   saveLesson();
   playSegment(currentIndex, false);
+  showUndoToast(`"${target ? target.title : '항목'}"을(를) 삭제했습니다.`, snapshot);
 }
 
 function escapeHtml(str) {
@@ -1948,6 +2257,12 @@ document.getElementById('toggleMuteBtn')?.addEventListener('click', toggleMute);
 document.getElementById('toggleCaptionsBtn').addEventListener('click', toggleCaptions);
 document.getElementById('speedBtn').addEventListener('click', () => {
   speedIndex = (speedIndex + 1) % SPEED_OPTIONS.length;
+  const seg = lesson.segments[currentIndex];
+  if (seg && isMediaSegment(seg) && seg.type !== 'image') {
+    seg.speed = SPEED_OPTIONS[speedIndex];
+    saveLesson();
+    renderSegmentListOnly();
+  }
   applyPlaybackSettings();
 });
 document.getElementById('qualityBtn').addEventListener('click', () => {
@@ -2413,6 +2728,13 @@ function openSegmentModal(segIdx = null) {
     document.getElementById('inputTitle').value = seg.title;
     document.getElementById('inputChannel').value = seg.channel;
     document.getElementById('inputUseCaptions').checked = seg.useCaptions !== false;
+    const segSpeedEl = document.getElementById('inputSpeed');
+    if (segSpeedEl) segSpeedEl.value = String(SPEED_OPTIONS.includes(Number(seg.speed)) ? Number(seg.speed) : 1);
+    const segVol = seg.volume !== null && seg.volume !== undefined && seg.volume !== '' ? Math.max(0, Math.min(100, Math.round(Number(seg.volume)))) : 100;
+    const segVolEl = document.getElementById('inputVolume');
+    const segVolValEl = document.getElementById('inputVolumeVal');
+    if (segVolEl) segVolEl.value = String(Number.isFinite(segVol) ? segVol : 100);
+    if (segVolValEl) segVolValEl.textContent = String(Number.isFinite(segVol) ? segVol : 100);
     document.getElementById('inputThumbTime').value =
       seg.thumbTime !== null && seg.thumbTime !== undefined && seg.thumbTime !== ''
         ? formatTime(Number(seg.thumbTime))
@@ -2427,6 +2749,12 @@ function openSegmentModal(segIdx = null) {
     submitBtn.textContent = '재생목록에 추가';
     form.reset();
     document.getElementById('inputUseCaptions').checked = false;
+    const segSpeedEl = document.getElementById('inputSpeed');
+    if (segSpeedEl) segSpeedEl.value = '1';
+    const segVolEl = document.getElementById('inputVolume');
+    const segVolValEl = document.getElementById('inputVolumeVal');
+    if (segVolEl) segVolEl.value = '100';
+    if (segVolValEl) segVolValEl.textContent = '100';
     document.getElementById('inputThumbTime').value = '';
     editingThumbDataUrl = null;
     editingThumbStill = null;
@@ -2670,6 +2998,10 @@ document.getElementById('addSegmentForm').addEventListener('submit', (e) => {
   const title = document.getElementById('inputTitle').value.trim();
   const channel = document.getElementById('inputChannel').value.trim();
   const useCaptions = document.getElementById('inputUseCaptions').checked;
+  const rawSpeedVal = Number(document.getElementById('inputSpeed')?.value);
+  const speed = SPEED_OPTIONS.includes(rawSpeedVal) ? rawSpeedVal : 1;
+  const rawVolVal = Number(document.getElementById('inputVolume')?.value);
+  const volume = Number.isFinite(rawVolVal) ? Math.max(0, Math.min(100, Math.round(rawVolVal))) : 100;
   const rawThumbStr = document.getElementById('inputThumbTime').value.trim();
   const thumbTime = rawThumbStr ? parseTimeInput(rawThumbStr) : null;
   const thumbDuration = thumbTime !== null && previewDuration > 0 ? previewDuration : null;
@@ -2694,6 +3026,8 @@ document.getElementById('addSegmentForm').addEventListener('submit', (e) => {
       channel,
       title,
       useCaptions,
+      speed,
+      volume,
       thumbTime,
       thumbDuration,
       thumbDataUrl: editingThumbDataUrl || null,
@@ -2709,6 +3043,8 @@ document.getElementById('addSegmentForm').addEventListener('submit', (e) => {
       channel,
       title,
       useCaptions,
+      speed,
+      volume,
       thumbTime,
       thumbDuration,
       thumbDataUrl: editingThumbDataUrl || null,
@@ -2877,6 +3213,14 @@ document.addEventListener('keydown', (e) => {
   }
   if (document.querySelector('dialog[open]')) return;
 
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+    if (undoState) {
+      e.preventDefault();
+      performUndo();
+      return;
+    }
+  }
+
   switch (e.key) {
     case 'PageDown':
     case 'ArrowRight':
@@ -2924,370 +3268,6 @@ document.addEventListener('keydown', (e) => {
       break;
   }
 });
-
-// Gemini AI Function-Calling Controller
-const GEMINI_KEY_STORAGE = 'tube_curator_gemini_key';
-const geminiDialog = document.getElementById('geminiDialog');
-const geminiKeyInput = document.getElementById('geminiApiKeyInput');
-const geminiLogEl = document.getElementById('geminiLog');
-const geminiCmdInput = document.getElementById('geminiCommandInput');
-
-if (geminiKeyInput) {
-  geminiKeyInput.value = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
-}
-
-document.getElementById('openGeminiBtn')?.addEventListener('click', () => {
-  geminiDialog.showModal();
-  geminiCmdInput?.focus();
-});
-document.getElementById('closeGeminiBtn')?.addEventListener('click', () => geminiDialog.close());
-
-document.getElementById('saveGeminiKeyBtn')?.addEventListener('click', () => {
-  const key = geminiKeyInput.value.trim();
-  localStorage.setItem(GEMINI_KEY_STORAGE, key);
-  appendGeminiLog('ai', key ? '✅ Gemini API 키가 저장되었습니다.' : 'API 키가 비워졌습니다.');
-});
-
-function appendGeminiLog(role, text) {
-  if (!geminiLogEl) return;
-  const div = document.createElement('div');
-  div.className = `gemini-msg ${role === 'user' ? 'gemini-msg-user' : 'gemini-msg-ai'}`;
-  div.textContent = text;
-  geminiLogEl.appendChild(div);
-  geminiLogEl.scrollTop = geminiLogEl.scrollHeight;
-}
-
-const GEMINI_TOOLS = [
-  {
-    functionDeclarations: [
-      {
-        name: 'play_pause',
-        description: '현재 영상 재생 또는 일시정지 토글 (수업 일시정지 구간이면 다음 구간으로 진행)'
-      },
-      { name: 'next_segment', description: '재생목록의 다음 구간으로 이동' },
-      { name: 'prev_segment', description: '재생목록의 이전 구간으로 이동' },
-      { name: 'replay_segment', description: '현재 구간 처음부터 다시 재생' },
-      {
-        name: 'play_segment_by_index',
-        description: '재생목록에서 특정 번호(1부터 시작)의 구간을 재생',
-        parameters: {
-          type: 'OBJECT',
-          properties: {
-            index: { type: 'INTEGER', description: '1부터 시작하는 구간 번호' },
-            start_seconds: { type: 'INTEGER', description: '선택 사항: 구간 내 이동할 초(seconds)' }
-          },
-          required: ['index']
-        }
-      },
-      {
-        name: 'set_captions',
-        description: '자막 켜기(true) 또는 끄기(false)',
-        parameters: {
-          type: 'OBJECT',
-          properties: { enabled: { type: 'BOOLEAN' } },
-          required: ['enabled']
-        }
-      },
-      {
-        name: 'set_speed',
-        description: '재생 속도 설정 (0.75, 1, 1.25, 1.5, 2 중 하나)',
-        parameters: {
-          type: 'OBJECT',
-          properties: { rate: { type: 'NUMBER' } },
-          required: ['rate']
-        }
-      },
-      {
-        name: 'select_file',
-        description: '파일 제목 키워드로 파일 선택 및 재생목록 열기',
-        parameters: {
-          type: 'OBJECT',
-          properties: {
-            title_keyword: { type: 'STRING' },
-            play_first: { type: 'BOOLEAN' }
-          },
-          required: ['title_keyword']
-        }
-      },
-      {
-        name: 'add_pause_item',
-        description: '현재 재생목록 끝에 수업 일시정지(Pause) 항목 추가',
-        parameters: {
-          type: 'OBJECT',
-          properties: { title: { type: 'STRING' } },
-          required: ['title']
-        }
-      },
-      {
-        name: 'add_timer_item',
-        description: '현재 재생목록 끝에 대기 타이머 항목 추가',
-        parameters: {
-          type: 'OBJECT',
-          properties: {
-            seconds: { type: 'INTEGER' },
-            title: { type: 'STRING' }
-          },
-          required: ['seconds']
-        }
-      },
-      {
-        name: 'update_study_note',
-        description: '현재 선택된 파일의 학습 노트(수업 활용 요약)를 HTML 형식으로 작성/수정',
-        parameters: {
-          type: 'OBJECT',
-          properties: { html_content: { type: 'STRING' } },
-          required: ['html_content']
-        }
-      },
-      {
-        name: 'toggle_note_panel',
-        description: '학습 노트 패널 보이기(true) 또는 숨기기(false)',
-        parameters: {
-          type: 'OBJECT',
-          properties: { visible: { type: 'BOOLEAN' } },
-          required: ['visible']
-        }
-      },
-      {
-        name: 'toggle_black_screen',
-        description: '세컨 화면 블랙 스크린 켜기(true) 또는 끄기(false)',
-        parameters: {
-          type: 'OBJECT',
-          properties: { active: { type: 'BOOLEAN' } },
-          required: ['active']
-        }
-      }
-    ]
-  }
-];
-
-function executeGeminiTool(name, args = {}) {
-  switch (name) {
-    case 'play_pause':
-      handlePlayPauseClick();
-      return '재생/일시정지를 전환했습니다.';
-    case 'next_segment':
-      if (currentIndex < lesson.segments.length - 1) {
-        playSegment(currentIndex + 1, true);
-        return `다음 구간(${currentIndex + 1}번)으로 이동했습니다.`;
-      }
-      return '마지막 구간입니다.';
-    case 'prev_segment':
-      if (currentIndex > 0) {
-        playSegment(currentIndex - 1, true);
-        return `이전 구간(${currentIndex + 1}번)으로 이동했습니다.`;
-      }
-      return '첫 번째 구간입니다.';
-    case 'replay_segment':
-      playSegment(currentIndex, true);
-      return '현재 구간을 처음부터 다시 재생합니다.';
-    case 'play_segment_by_index': {
-      const idx = Number(args.index) - 1;
-      if (idx >= 0 && idx < lesson.segments.length) {
-        const seg = lesson.segments[idx];
-        const t = typeof args.start_seconds === 'number' ? args.start_seconds : (seg.start || 0);
-        playSegmentAt(idx, t, true);
-        return `${args.index}번 구간("${seg.title}")을 재생합니다.`;
-      }
-      return `${args.index}번 구간을 찾을 수 없습니다.`;
-    }
-    case 'set_captions':
-      setCaptionsEnabled(Boolean(args.enabled));
-      return `자막을 ${args.enabled ? '켰습니다' : '껐습니다'}.`;
-    case 'set_speed': {
-      const idx = SPEED_OPTIONS.indexOf(Number(args.rate));
-      if (idx !== -1) {
-        speedIndex = idx;
-        applyPlaybackSettings();
-        return `재생 속도를 ${args.rate}x로 설정했습니다.`;
-      }
-      return '지원되는 배속(0.75, 1, 1.25, 1.5, 2)이 아닙니다.';
-    }
-    case 'select_file': {
-      const kw = String(args.title_keyword || '').toLowerCase();
-      const found = fileStore.files.find((f) => f.title.toLowerCase().includes(kw) || (f.badge || '').toLowerCase().includes(kw));
-      if (found) {
-        selectFile(found.id, args.play_first !== false);
-        return `"${found.title}" 파일을 선택했습니다.`;
-      }
-      return `"${args.title_keyword}"에 해당하는 파일을 찾지 못했습니다.`;
-    }
-    case 'add_pause_item':
-      insertSegmentAfterSelection({
-        id: `pause-${Date.now()}`,
-        type: 'pause',
-        title: args.title || '수업 일시정지'
-      });
-      saveLesson();
-      renderUI();
-      broadcastState();
-      return `일시정지("${args.title || '수업 일시정지'}") 항목을 추가했습니다.`;
-    case 'add_timer_item': {
-      const dur = Math.max(1, Math.round(Number(args.seconds) || 5));
-      const title = args.title || `대기 타이머 (${formatTime(dur)})`;
-      insertSegmentAfterSelection({ id: `timer-${Date.now()}`, type: 'timer', duration: dur, title });
-      saveLesson();
-      renderUI();
-      broadcastState();
-      return `${dur}초 타이머를 추가했습니다.`;
-    }
-    case 'update_study_note':
-      lesson.note = String(args.html_content || '').trim();
-      saveLesson();
-      renderUI();
-      broadcastState();
-      return '현재 파일의 학습 노트를 업데이트했습니다.';
-    case 'toggle_note_panel':
-      setNotePanelVisible(Boolean(args.visible));
-      return `학습 노트 패널을 ${args.visible ? '표시' : '숨김'} 처리했습니다.`;
-    case 'toggle_black_screen':
-      blackScreenActive = Boolean(args.active);
-      if (blackScreenActive && playerReady && player && typeof player.pauseVideo === 'function') {
-        player.pauseVideo();
-      }
-      broadcastState();
-      return `세컨 화면 블랙 스크린을 ${blackScreenActive ? '켰습니다' : '껐습니다'}.`;
-    default:
-      return `알 수 없는 명령: ${name}`;
-  }
-}
-
-document.getElementById('geminiCommandForm')?.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const cmdText = geminiCmdInput.value.trim();
-  const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || geminiKeyInput.value).trim();
-  if (!cmdText) return;
-  if (!apiKey) {
-    appendGeminiLog('ai', '먼저 상단에 Gemini API Key를 입력하고 저장(✓)해 주세요.');
-    return;
-  }
-
-  appendGeminiLog('user', cmdText);
-  geminiCmdInput.value = '';
-  const sendBtn = document.getElementById('geminiSendBtn');
-  if (sendBtn) sendBtn.disabled = true;
-
-  const contextSummary = {
-    activeFile: { title: lesson.title, badge: lesson.badge, currentIndex: currentIndex + 1 },
-    playlist: lesson.segments.map((s, i) => ({
-      index: i + 1,
-      type: s.type || 'video',
-      title: s.title,
-      channel: s.channel || '',
-      range: s.type ? '' : `${formatTime(s.start)}~${formatTime(s.end)}`
-    })),
-    allFiles: fileStore.files.map((f) => ({ title: f.title, badge: f.badge, segments: f.segments.length }))
-  };
-
-  try {
-    const res = await fetch('/api/gemini', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        apiKey,
-        payload: {
-          systemInstruction: {
-            parts: [{
-              text: `당신은 '튜브큐레이터' 교육용 유튜브 큐레이션 앱의 AI 어시스턴트입니다. 사용자의 요청에 따라 제공된 도구(functionDeclarations)를 호출해 앱을 제어하고 결과를 한국어로 간결하게 답하세요.\n현재 앱 상태: ${JSON.stringify(contextSummary)}`
-            }]
-          },
-          contents: [{ role: 'user', parts: [{ text: cmdText }] }],
-          tools: GEMINI_TOOLS
-        }
-      })
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      appendGeminiLog('ai', `오류: ${data.error || res.statusText}`);
-      return;
-    }
-    const parts = data?.candidates?.[0]?.content?.parts || [];
-    const results = [];
-    const texts = [];
-    parts.forEach((p) => {
-      if (p.functionCall) {
-        const msg = executeGeminiTool(p.functionCall.name, p.functionCall.args || {});
-        results.push(`⚡ ${msg}`);
-      }
-      if (p.text) {
-        texts.push(p.text);
-      }
-    });
-    const reply = [...results, ...texts].join('\n') || '명령을 처리했습니다.';
-    appendGeminiLog('ai', reply);
-  } catch (err) {
-    appendGeminiLog('ai', `요청 실패: ${err.message}`);
-  } finally {
-    if (sendBtn) sendBtn.disabled = false;
-  }
-});
-
-// Web Speech API voice input for Gemini commands
-const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-const voiceBtn = document.getElementById('geminiVoiceBtn');
-if (voiceBtn) {
-  if (!SpeechRecognition) {
-    voiceBtn.style.display = 'none';
-  } else {
-    const recognition = new SpeechRecognition();
-    recognition.lang = 'ko-KR';
-    recognition.interimResults = false;
-    voiceBtn.addEventListener('click', () => {
-      voiceBtn.classList.add('btn-primary');
-      recognition.start();
-    });
-    recognition.onresult = (ev) => {
-      const transcript = ev.results[0][0].transcript;
-      geminiCmdInput.value = transcript;
-      document.getElementById('geminiCommandForm').dispatchEvent(new Event('submit'));
-    };
-    recognition.onend = () => voiceBtn.classList.remove('btn-primary');
-    recognition.onerror = () => voiceBtn.classList.remove('btn-primary');
-  }
-}
-
-// Expose clean global API & HTTP Command Bridge for Antigravity / external agents
-window.tubeCurator = {
-  exec: (name, args = {}) => executeGeminiTool(name, args),
-  getState: () => ({
-    activeFile: { id: lesson.id, title: lesson.title, badge: lesson.badge, currentIndex: currentIndex + 1 },
-    playlist: lesson.segments.map((s, i) => ({
-      index: i + 1,
-      type: s.type || 'video',
-      title: s.title,
-      channel: s.channel || '',
-      range: s.type ? '' : `${formatTime(s.start)}~${formatTime(s.end)}`
-    })),
-    files: fileStore.files.map((f) => ({ id: f.id, group: f.group, title: f.title, badge: f.badge, count: f.segments.length }))
-  })
-};
-
-const isLocalBridgeServer = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
-let lastPostedStateAt = 0;
-if (isLocalBridgeServer) {
-  setInterval(async () => {
-    try {
-      const res = await fetch('/api/commands');
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.commands) && data.commands.length > 0) {
-          data.commands.forEach((cmd) => executeGeminiTool(cmd.name, cmd.args || {}));
-        }
-      }
-      const now = Date.now();
-      if (now - lastPostedStateAt > 1500) {
-        lastPostedStateAt = now;
-        fetch('/api/state', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(window.tubeCurator.getState())
-        }).catch(() => {});
-      }
-    } catch (e) {
-      // Ignore transient polling errors
-    }
-  }, 400);
-}
 
 setInterval(() => {
   if (!remoteOpenState) return;
@@ -3403,39 +3383,6 @@ function initColumnResizer() {
 
 initColumnResizer();
 
-const ytLoginDialog = document.getElementById('ytLoginDialog');
-document.getElementById('openYtLoginBtn')?.addEventListener('click', () => {
-  ytLoginDialog?.showModal();
-});
-document.getElementById('closeYtLoginBtn')?.addEventListener('click', () => {
-  ytLoginDialog?.close();
-});
-document.getElementById('ytPopupLoginBtn')?.addEventListener('click', () => {
-  const w = 520;
-  const h = 700;
-  const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - w) / 2));
-  const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - h) / 2));
-  window.open(
-    'https://www.youtube.com/',
-    'ytLoginPopup',
-    `width=${w},height=${h},left=${left},top=${top},noopener=no`
-  );
-});
-document.getElementById('ytReloadPlayerBtn')?.addEventListener('click', () => {
-  const seg = lesson.segments[currentIndex];
-  if (seg && seg.type !== 'pause' && seg.type !== 'timer') {
-    const curTime = playerReady && player && typeof player.getCurrentTime === 'function'
-      ? player.getCurrentTime()
-      : (seg.start || 0);
-    const wasPlaying = playerReady && player && typeof player.getPlayerState === 'function'
-      && player.getPlayerState() === YT.PlayerState.PLAYING;
-    createPlayer(curTime, wasPlaying);
-  }
-  syncChannel.postMessage({ kind: 'RELOAD_REMOTE' });
-  broadcastState();
-  ytLoginDialog?.close();
-});
-
 const settingsDialog = document.getElementById('settingsDialog');
 const settingsUpdateDot = document.getElementById('settingsUpdateDot');
 const updateStatusBox = document.getElementById('updateStatusBox');
@@ -3528,8 +3475,10 @@ function setSelectedTransitionEffect(effect) {
   });
 }
 
-document.querySelectorAll('#transitionPickerGrid .transition-choice').forEach((btn) => {
-  btn.addEventListener('click', () => setSelectedTransitionEffect(btn.dataset.effect));
+document.getElementById('transitionPickerGrid')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('.transition-choice');
+  if (!btn) return;
+  setSelectedTransitionEffect(btn.dataset.effect);
 });
 
 function syncTransitionDurPresetUI(val) {
@@ -3604,6 +3553,27 @@ document.getElementById('transitionForm')?.addEventListener('submit', (e) => {
   broadcastState();
 });
 
+const IMAGE_FIT_DESCRIPTIONS = {
+  fill: '크기에 맞춰 늘리기: 가로·세로 비율을 무시하고 창 크기에 딱 맞게 늘립니다.',
+  contain: '이미지 채우기: 원본 비율을 유지하면서 창 안에 전체가 보이도록 가장 크게 맞춥니다 (여백 발생 가능).',
+  cover: '비례에 맞춰 채워 자르기: 원본 비율을 유지하며 창을 빈틈없이 채우고, 넘는 부분은 잘라냅니다.'
+};
+
+function setImageFitUI(fit) {
+  const safeFit = IMAGE_FIT_DESCRIPTIONS[fit] ? fit : 'contain';
+  const fitInput = document.getElementById('inputImageFit');
+  const previewImg = document.getElementById('inputImagePreview');
+  const descEl = document.getElementById('imageFitDesc');
+  if (fitInput) fitInput.value = safeFit;
+  if (previewImg) previewImg.style.objectFit = safeFit;
+  if (descEl) descEl.textContent = IMAGE_FIT_DESCRIPTIONS[safeFit];
+  document.querySelectorAll('#imageFitOptions .image-fit-btn').forEach((btn) => {
+    const selected = btn.dataset.fit === safeFit;
+    btn.classList.toggle('is-selected', selected);
+    btn.setAttribute('aria-checked', selected ? 'true' : 'false');
+  });
+}
+
 const imageDialog = document.getElementById('imageDialog');
 function updateImageModalPreview(src) {
   const img = document.getElementById('inputImagePreview');
@@ -3645,9 +3615,7 @@ function openImageModal(segIdx = null) {
       urlInput.value = seg.imageSrc || '';
     }
     durInput.value = String(getItemDuration(seg));
-    const fit = seg.imageFit || 'contain';
-    if (fitInput) fitInput.value = fit;
-    if (previewImg) previewImg.style.objectFit = fit;
+    setImageFitUI(seg.imageFit || 'contain');
     updateImageModalPreview(seg.imageSrc || '');
   } else {
     titleEl.textContent = '그림 추가';
@@ -3655,8 +3623,7 @@ function openImageModal(segIdx = null) {
     titleInput.value = '그림 자료';
     urlInput.value = '';
     durInput.value = '5';
-    if (fitInput) fitInput.value = 'contain';
-    if (previewImg) previewImg.style.objectFit = 'contain';
+    setImageFitUI('contain');
     updateImageModalPreview('');
   }
   imageDialog?.showModal();
@@ -3665,16 +3632,32 @@ function openImageModal(segIdx = null) {
 document.getElementById('addImageItemBtn')?.addEventListener('click', () => openImageModal(null));
 document.getElementById('closeImageBtn')?.addEventListener('click', () => imageDialog?.close());
 document.getElementById('cancelImageBtn')?.addEventListener('click', () => imageDialog?.close());
-document.getElementById('inputImageFile')?.addEventListener('change', (e) => {
+document.getElementById('inputImageFile')?.addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    pendingImageDataUrl = String(reader.result || '');
-    document.getElementById('inputImageUrl').value = '';
-    updateImageModalPreview(pendingImageDataUrl);
-  };
-  reader.readAsDataURL(file);
+  const keepOriginal = file.type === 'image/svg+xml' || file.type === 'image/gif';
+  try {
+    if (keepOriginal) {
+      pendingImageDataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    } else {
+      pendingImageDataUrl = await resizeImageBlobToDataUrl(file, 1600, 0.85);
+    }
+  } catch (err) {
+    pendingImageDataUrl = await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(file);
+    });
+  }
+  const urlInput = document.getElementById('inputImageUrl');
+  if (urlInput) urlInput.value = '';
+  updateImageModalPreview(pendingImageDataUrl);
 });
 document.getElementById('inputImageUrl')?.addEventListener('input', (e) => {
   const val = e.target.value.trim();
@@ -3685,9 +3668,10 @@ document.getElementById('inputImageUrl')?.addEventListener('input', (e) => {
     updateImageModalPreview(pendingImageDataUrl);
   }
 });
-document.getElementById('inputImageFit')?.addEventListener('change', (e) => {
-  const previewImg = document.getElementById('inputImagePreview');
-  if (previewImg) previewImg.style.objectFit = e.target.value || 'contain';
+document.querySelectorAll('#imageFitOptions .image-fit-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    setImageFitUI(btn.dataset.fit || 'contain');
+  });
 });
 document.getElementById('imageForm')?.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -3726,7 +3710,13 @@ document.getElementById('imageForm')?.addEventListener('submit', (e) => {
 });
 
 document.getElementById('togglePlaylistViewBtn')?.addEventListener('click', () => {
-  playlistViewMode = playlistViewMode === 'thumb' ? 'list' : 'thumb';
+  playlistViewMode = playlistViewMode === 'thumb'
+    ? 'card'
+    : playlistViewMode === 'card'
+      ? 'list'
+      : playlistViewMode === 'list'
+        ? 'compact'
+        : 'thumb';
   try {
     localStorage.setItem(PLAYLIST_VIEW_KEY, playlistViewMode);
   } catch (e) {}
@@ -3739,6 +3729,35 @@ document.getElementById('closeConfirmBtn')?.addEventListener('click', () => reso
 document.getElementById('confirmDialog')?.addEventListener('cancel', (e) => {
   e.preventDefault();
   resolveConfirmDialog(false);
+});
+
+const upNextToggleEl = document.getElementById('upNextToggle');
+if (upNextToggleEl) {
+  upNextToggleEl.checked = upNextEnabled;
+  upNextToggleEl.addEventListener('change', (e) => {
+    upNextEnabled = Boolean(e.target.checked);
+    try {
+      localStorage.setItem(UP_NEXT_KEY, String(upNextEnabled));
+    } catch (err) {}
+    if (!upNextEnabled) hideUpNextBanner();
+  });
+}
+
+document.getElementById('inputVolume')?.addEventListener('input', (e) => {
+  const valEl = document.getElementById('inputVolumeVal');
+  if (valEl) valEl.textContent = String(Math.round(Number(e.target.value) || 0));
+});
+
+document.getElementById('undoToastBtn')?.addEventListener('click', () => {
+  performUndo();
+});
+
+document.getElementById('upNextBanner')?.addEventListener('click', (e) => {
+  const nextIdx = Number(e.currentTarget.dataset.nextIndex);
+  if (Number.isInteger(nextIdx) && nextIdx >= 0 && nextIdx < lesson.segments.length) {
+    hideUpNextBanner();
+    playSegment(nextIdx, true);
+  }
 });
 
 setTimeout(() => checkForGitHubUpdates(true), 2500);
