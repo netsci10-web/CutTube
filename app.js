@@ -1,4 +1,4 @@
-const APP_VERSION = '1.18.0';
+const APP_VERSION = '1.18.1';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -1592,6 +1592,7 @@ function renameGroup(oldName) {
   fileStore.files.forEach((f) => {
     if (f.group === oldName) f.group = trimmed;
   });
+  if (activeGroupTab === oldName) activeGroupTab = trimmed;
   saveLesson();
   renderUI();
 }
@@ -1647,6 +1648,11 @@ function renderPlaylistTabsBar() {
     btn.addEventListener('dblclick', (e) => {
       e.stopPropagation();
       renameGroup(groupName);
+    });
+    btn.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openTabContextMenu(groupName, e.clientX, e.clientY);
     });
     tabsList.appendChild(btn);
   });
@@ -2427,6 +2433,59 @@ document.getElementById('addPlaylistTabBtn')?.addEventListener('click', () => {
   saveLesson();
   activateTab('files');
   renderFileList();
+});
+
+const tabContextMenu = document.getElementById('tabContextMenu');
+const ctxRenameTabBtn = document.getElementById('ctxRenameTabBtn');
+const ctxDeleteTabBtn = document.getElementById('ctxDeleteTabBtn');
+let contextMenuGroupName = null;
+
+function hideTabContextMenu() {
+  if (tabContextMenu) tabContextMenu.hidden = true;
+  contextMenuGroupName = null;
+}
+
+function openTabContextMenu(groupName, x, y) {
+  if (!tabContextMenu) return;
+  contextMenuGroupName = groupName;
+  if (ctxDeleteTabBtn) {
+    ctxDeleteTabBtn.disabled = fileStore.groups.length <= 1;
+  }
+  tabContextMenu.hidden = false;
+  const menuW = tabContextMenu.offsetWidth || 140;
+  const menuH = tabContextMenu.offsetHeight || 76;
+  const left = Math.min(window.innerWidth - menuW - 8, Math.max(8, x));
+  const top = Math.min(window.innerHeight - menuH - 8, Math.max(8, y));
+  tabContextMenu.style.left = `${left}px`;
+  tabContextMenu.style.top = `${top}px`;
+}
+
+ctxRenameTabBtn?.addEventListener('click', () => {
+  const target = contextMenuGroupName;
+  hideTabContextMenu();
+  if (target) renameGroup(target);
+});
+
+ctxDeleteTabBtn?.addEventListener('click', async () => {
+  const target = contextMenuGroupName;
+  hideTabContextMenu();
+  if (!target || fileStore.groups.length <= 1) return;
+  if (!(await showConfirmDialog(`"${target}" 탭을 삭제할까요?\n(소속 파일은 다른 탭으로 이동됩니다.)`))) return;
+  const remaining = fileStore.groups.filter((g) => g !== target);
+  const fallbackGroup = remaining[0];
+  fileStore.files.forEach((f) => {
+    if (f.group === target) f.group = fallbackGroup;
+  });
+  fileStore.groups = remaining;
+  if (activeGroupTab === target) activeGroupTab = fallbackGroup;
+  saveLesson();
+  renderUI();
+});
+
+document.addEventListener('click', (e) => {
+  if (tabContextMenu && !tabContextMenu.hidden && !tabContextMenu.contains(e.target)) {
+    hideTabContextMenu();
+  }
 });
 
 const brandHomeBtn = document.getElementById('brandHomeBtn');
