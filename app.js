@@ -1,4 +1,4 @@
-const APP_VERSION = '1.18.8';
+const APP_VERSION = '1.18.9';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -483,6 +483,122 @@ const QUALITY_OPTIONS = [
 ];
 let qualityIndex = 0;
 
+const EARTH_LANDFORMS_SEED_KEY = 'tube_curator_seeded_landforms_v1';
+const EARTH_LANDFORMS_FILE_ID = 'builtin-earth-landforms-v1';
+
+function createEarthLandformsLesson() {
+  return normalizeLessonFile({
+    id: EARTH_LANDFORMS_FILE_ID,
+    group: '과학',
+    badge: '과학 · 지구의 지형',
+    title: '지구의 여러 지형: 산·들·바다·호수·사막·화산·빙하',
+    note: `<h4>지구의 여러 지형 한눈에 정리</h4>
+<ul>
+  <li><b>산 (Mountain)</b>: 지각 판의 충돌과 횡압력(습곡·단층)으로 땅이 솟아올라 형성된 높은 지형</li>
+  <li><b>들 / 평야 (Plain)</b>: 하천이 운반한 모래와 흙이 쌓여 만들어진 넓고 평탄한 지형(선상지·범람원·삼각주)</li>
+  <li><b>바다 (Ocean / Coast)</b>: 지구 표면의 약 71%를 차지하며, 파도의 침식과 퇴적으로 해식 절벽·갯벌·해안 단구 등을 형성</li>
+  <li><b>호수 (Lake)</b>: 지각 변동, 화산 분화구, 빙하, 하천 변화, 사주(석호) 등에 의해 물이 고여 만들어진 지형</li>
+  <li><b>사막 (Desert)</b>: 증발량이 강수량보다 훨씬 많아 건조하며, 큰 일교차의 풍화와 바람의 작용으로 형성</li>
+  <li><b>화산 (Volcano)</b>: 지하의 마그마가 지표로 분출하면서 용암과 화산재가 쌓여 만들어진 지형</li>
+  <li><b>빙하 (Glacier)</b>: 높은 산이나 극지방에 쌓인 눈이 굳어 움직이며 U자곡·피오르 등을 깎아내는 얼음 지형</li>
+</ul>`,
+    segments: [
+      {
+        id: 'landform-mountain',
+        type: 'video',
+        videoId: 'rw7EkTIyinY',
+        title: '1. 산 — 산지 지형과 히말라야 산맥의 형성',
+        channel: '클래스로그',
+        start: 0,
+        end: 94,
+        useCaptions: false
+      },
+      {
+        id: 'landform-plain',
+        type: 'video',
+        videoId: 'ShOODgF9AxQ',
+        title: '2. 들(평야) — 하천이 만든 범람원과 평야',
+        channel: 'EBSi',
+        start: 0,
+        end: 180,
+        useCaptions: false
+      },
+      {
+        id: 'landform-ocean',
+        type: 'video',
+        videoId: 'UEiaYCJvulg',
+        title: '3. 바다 — 파도가 만든 해식 절벽·대지·해안 단구',
+        channel: '국가지질공원',
+        start: 0,
+        end: 67,
+        useCaptions: false
+      },
+      {
+        id: 'landform-lake',
+        type: 'video',
+        videoId: 'n780Ayouspg',
+        title: '4. 호수 — 바다에 생긴 호수 석호의 신비',
+        channel: '생물누리TV',
+        start: 0,
+        end: 244,
+        useCaptions: false
+      },
+      {
+        id: 'landform-desert',
+        type: 'video',
+        videoId: 'eBJ9mIFxJuU',
+        title: '5. 사막 — 사막의 형성 원인',
+        channel: '여니소리',
+        start: 0,
+        end: 139,
+        useCaptions: false
+      },
+      {
+        id: 'landform-volcano',
+        type: 'video',
+        videoId: 'Fr5n_yhjcDA',
+        title: '6. 화산 — 화산이 폭발하는 원리',
+        channel: 'EBS 컬렉션 - 사이언스',
+        start: 0,
+        end: 138,
+        useCaptions: false
+      },
+      {
+        id: 'landform-glacier',
+        type: 'video',
+        videoId: 'm4RUE8UOxA8',
+        title: '7. 빙하 — 빙하는 어떻게 만들어질까?',
+        channel: '극지 톡톡',
+        start: 0,
+        end: 173,
+        useCaptions: false
+      }
+    ]
+  }, '지구의 여러 지형: 산·들·바다·호수·사막·화산·빙하', '과학', 0);
+}
+
+function ensureEarthLandformsLesson(store) {
+  if (!store || !Array.isArray(store.files) || !Array.isArray(store.groups)) return false;
+  try {
+    if (localStorage.getItem(EARTH_LANDFORMS_SEED_KEY) === '1') return false;
+  } catch (e) {}
+  let changed = false;
+  if (!store.groups.includes('과학')) {
+    store.groups.push('과학');
+    changed = true;
+  }
+  const exists = store.files.some((f) => f && f.id === EARTH_LANDFORMS_FILE_ID);
+  if (!exists) {
+    store.files.push(createEarthLandformsLesson());
+    changed = true;
+  }
+  try {
+    localStorage.setItem(EARTH_LANDFORMS_SEED_KEY, '1');
+    if (changed) localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+  } catch (e) {}
+  return changed;
+}
+
 function loadFileStore() {
   try {
     localStorage.removeItem('tube_curator_files_v1');
@@ -498,6 +614,7 @@ function loadFileStore() {
         parsed.files = parsed.files.map((f, i) =>
           normalizeLessonFile(f, `강의 ${i + 1}`, f?.group || parsed.groups[0], i)
         );
+        ensureEarthLandformsLesson(parsed);
         return parsed;
       }
     }
@@ -505,11 +622,13 @@ function loadFileStore() {
     console.warn('Failed to load file store:', e);
   }
   const initialFile = createEmptyLesson('새 강의', '일반', '기본 그룹');
-  return {
+  const store = {
     activeFileId: initialFile.id,
     groups: ['기본 그룹'],
     files: [initialFile]
   };
+  ensureEarthLandformsLesson(store);
+  return store;
 }
 
 function getActiveFile() {
@@ -1741,69 +1860,6 @@ function renderFileList() {
     const groupBox = document.createElement('div');
     groupBox.className = 'file-group-box';
     groupBox.dataset.group = groupName;
-
-    const header = document.createElement('div');
-    header.className = 'file-group-header';
-    header.draggable = fileEditMode;
-    header.innerHTML = `
-      <div class="file-group-title-wrap">
-        <span class="drag-handle" title="드래그하여 그룹 순서 변경">⋮⋮</span>
-        <span>📁 ${escapeHtml(groupName)} (${groupFiles.length})</span>
-      </div>
-      ${fileEditMode ? `
-        <div class="file-actions">
-          <button class="btn-item-edit btn-rename-group" title="그룹 이름 변경" aria-label="그룹 이름 변경">${EDIT_ICON_SVG}</button>
-          ${fileStore.groups.length > 1 ? '<button class="btn-delete btn-del-group" title="그룹 삭제" aria-label="그룹 삭제">✕</button>' : ''}
-        </div>
-      ` : ''}
-    `;
-
-    header.addEventListener('dragstart', (e) => {
-      if (!fileEditMode) {
-        e.preventDefault();
-        return;
-      }
-      e.stopPropagation();
-      draggedGroupName = groupName;
-      draggedFileId = null;
-      if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
-    });
-    header.addEventListener('dragend', () => {
-      draggedGroupName = null;
-      document.querySelectorAll('.file-group-box.group-drag-over').forEach((el) => el.classList.remove('group-drag-over'));
-    });
-
-    const renameGroupBtn = header.querySelector('.btn-rename-group');
-    if (renameGroupBtn) {
-      renameGroupBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        renameGroup(groupName);
-      });
-    }
-
-    const delGroupBtn = header.querySelector('.btn-del-group');
-    if (delGroupBtn) {
-      delGroupBtn.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        const hasFiles = fileStore.files.some((f) => (f.group || fileStore.groups[0]) === groupName);
-        if (hasFiles) {
-          await showNoticeDialog(
-            `"${groupName}" 탭 안에 내용이 있어 삭제할 수 없습니다.\n삭제하려면 먼저 탭 안의 항목을 모두 비워 주세요.`,
-            '탭 삭제 불가'
-          );
-          return;
-        }
-        if (!(await showConfirmDialog(`"${groupName}" 그룹을 삭제할까요?`))) return;
-        const fallbackGroup = fileStore.groups.find((g) => g !== groupName) || '기본 그룹';
-        fileStore.files.forEach((f) => {
-          if (f.group === groupName) f.group = fallbackGroup;
-        });
-        fileStore.groups = fileStore.groups.filter((g) => g !== groupName);
-        saveLesson();
-        renderFileList();
-      });
-    }
-    groupBox.appendChild(header);
 
     groupBox.addEventListener('dragover', (e) => {
       if (!fileEditMode) return;
