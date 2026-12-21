@@ -1,4 +1,4 @@
-const APP_VERSION = '1.18.10';
+const APP_VERSION = '1.18.11';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -506,11 +506,11 @@ function createEarthLandformsLesson() {
       {
         id: 'landform-mountain',
         type: 'video',
-        videoId: 'rw7EkTIyinY',
-        title: '1. 산 — 산지 지형과 히말라야 산맥의 형성',
-        channel: '클래스로그',
+        videoId: 'IPYnLvHRKkc',
+        title: '1. 산 — 세계적인 산맥과 형성 과정',
+        channel: '어쩌다사회선생님',
         start: 0,
-        end: 94,
+        end: 216,
         useCaptions: false
       },
       {
@@ -579,23 +579,46 @@ function createEarthLandformsLesson() {
 
 function ensureEarthLandformsLesson(store) {
   if (!store || !Array.isArray(store.files) || !Array.isArray(store.groups)) return false;
-  try {
-    if (localStorage.getItem(EARTH_LANDFORMS_SEED_KEY) === '1') return false;
-  } catch (e) {}
   let changed = false;
-  if (!store.groups.includes('과학')) {
-    store.groups.push('과학');
-    changed = true;
-  }
-  const exists = store.files.some((f) => f && f.id === EARTH_LANDFORMS_FILE_ID);
-  if (!exists) {
-    store.files.push(createEarthLandformsLesson());
-    changed = true;
-  }
+  let alreadySeeded = false;
   try {
-    localStorage.setItem(EARTH_LANDFORMS_SEED_KEY, '1');
-    if (changed) localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    alreadySeeded = localStorage.getItem(EARTH_LANDFORMS_SEED_KEY) === '1';
   } catch (e) {}
+
+  if (!alreadySeeded) {
+    if (!store.groups.includes('과학')) {
+      store.groups.push('과학');
+      changed = true;
+    }
+    const exists = store.files.some((f) => f && f.id === EARTH_LANDFORMS_FILE_ID);
+    if (!exists) {
+      store.files.push(createEarthLandformsLesson());
+      changed = true;
+    }
+    try {
+      localStorage.setItem(EARTH_LANDFORMS_SEED_KEY, '1');
+    } catch (e) {}
+  } else {
+    // Update previously seeded mountain video if still on the old videoId
+    const builtin = store.files.find((f) => f && f.id === EARTH_LANDFORMS_FILE_ID);
+    if (builtin && Array.isArray(builtin.segments)) {
+      const mSeg = builtin.segments.find((s) => s && s.id === 'landform-mountain' && s.videoId === 'rw7EkTIyinY');
+      if (mSeg) {
+        mSeg.videoId = 'IPYnLvHRKkc';
+        mSeg.title = '1. 산 — 세계적인 산맥과 형성 과정';
+        mSeg.channel = '어쩌다사회선생님';
+        mSeg.start = 0;
+        mSeg.end = 216;
+        changed = true;
+      }
+    }
+  }
+
+  if (changed) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    } catch (e) {}
+  }
   return changed;
 }
 

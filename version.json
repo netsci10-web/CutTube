@@ -1,5 +1,5 @@
 {
-  "version": "1.18.10",
+  "version": "1.18.11",
   "schemaVersion": 2,
-  "notes": "EARTH_LANDFORMS_SEED_KEY 초기화 순서(TDZ) 오류로 앱 시작 시 탭과 내용이 비어 보이던 문제 수정"
+  "notes": "지구의 여러 지형 재생목록의 '산' 영상을 '세계적인 산맥과 형성 과정(어쩌다사회선생님)'으로 교체"
 }
