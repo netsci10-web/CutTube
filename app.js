@@ -1,4 +1,4 @@
-const APP_VERSION = '1.18.11';
+const APP_VERSION = '1.18.12';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -720,14 +720,20 @@ function selectFile(fileId, switchTabToPlaylist = false) {
   if (!found) return;
   fileStore.activeFileId = found.id;
   lesson = found;
-  currentIndex = 0;
+  let targetIdx = 0;
+  if (lesson.segments.length > 0) {
+    const firstVideoIdx = lesson.segments.findIndex((s) => s && s.type !== 'pause' && s.type !== 'timer' && s.type !== 'transition' && s.type !== 'image' && s.videoId);
+    const firstMediaIdx = lesson.segments.findIndex(isMediaSegment);
+    targetIdx = firstVideoIdx >= 0 ? firstVideoIdx : (firstMediaIdx >= 0 ? firstMediaIdx : 0);
+  }
+  currentIndex = targetIdx;
   saveLesson();
   if (lesson.segments.length > 0) {
-    const firstMediaIdx = lesson.segments.findIndex(isMediaSegment);
-    const targetIdx = firstMediaIdx >= 0 ? firstMediaIdx : 0;
     playSegment(targetIdx, false);
+    updatePlayPauseButton(false);
   } else {
     renderUI();
+    updatePlayPauseButton(false);
     broadcastState();
   }
   if (switchTabToPlaylist) {
