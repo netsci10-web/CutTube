@@ -1,4 +1,4 @@
-const APP_VERSION = '1.16.8';
+const APP_VERSION = '1.17.0';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -3979,6 +3979,72 @@ document.getElementById('repeatModeBtn')?.addEventListener('click', () => {
 });
 
 document.getElementById('confirmOkBtn')?.addEventListener('click', handleConfirmOkClick);
+
+const THEME_STORAGE_KEY = 'tube_curator_theme';
+const APP_THEMES = [
+  { id: 'midnight', name: '미드나잇 네이비', bg: '#0b1020', surface: '#131a2e', surface2: '#1b2440', border: '#2a3558', text: '#eef2ff', muted: '#9aa7c7', accent: '#5b8cff', accentHover: '#7aa3ff' },
+  { id: 'obsidian', name: '옵시디언 블랙', bg: '#09090b', surface: '#111114', surface2: '#1a1a20', border: '#2e2e38', text: '#f4f4f5', muted: '#a1a1aa', accent: '#6366f1', accentHover: '#818cf8' },
+  { id: 'ocean', name: '딥 오션', bg: '#04141c', surface: '#09222f', surface2: '#0f3042', border: '#1d4b63', text: '#e0f2fe', muted: '#7dd3fc', accent: '#06b6d4', accentHover: '#22d3ee' },
+  { id: 'forest', name: '포레스트 그린', bg: '#071510', surface: '#0e241c', surface2: '#153429', border: '#255242', text: '#ecfdf5', muted: '#86efac', accent: '#10b981', accentHover: '#34d399' },
+  { id: 'amber', name: '앰버 선셋', bg: '#160e08', surface: '#23160d', surface2: '#312013', border: '#543721', text: '#fff7ed', muted: '#fdba74', accent: '#f59e0b', accentHover: '#fbbf24' },
+  { id: 'purple', name: '로열 퍼플', bg: '#110a1f', surface: '#1c1232', surface2: '#271a44', border: '#432d73', text: '#f5f3ff', muted: '#c4b5fd', accent: '#a855f7', accentHover: '#c084fc' },
+  { id: 'rose', name: '로즈 다크', bg: '#1a0b12', surface: '#28111c', surface2: '#381827', border: '#5c2840', text: '#fff1f2', muted: '#fda4af', accent: '#f43f5e', accentHover: '#fb7185' },
+  { id: 'nord', name: '노드 슬레이트', bg: '#1e2430', surface: '#272f3d', surface2: '#323c4d', border: '#455268', text: '#eceff4', muted: '#b0bccf', accent: '#88c0d0', accentHover: '#a3d1df' },
+  { id: 'daylight', name: '데이라이트 (밝음)', bg: '#f1f5f9', surface: '#ffffff', surface2: '#e2e8f0', border: '#cbd5e1', text: '#0f172a', muted: '#475569', accent: '#2563eb', accentHover: '#3b82f6' },
+  { id: 'paper', name: '웜 페이퍼 (밝음)', bg: '#f5f0e6', surface: '#fdfaf3', surface2: '#ebe3d3', border: '#d6cab4', text: '#292118', muted: '#6b5c49', accent: '#c2410c', accentHover: '#ea580c' }
+];
+
+function applyAppTheme(themeId) {
+  const theme = APP_THEMES.find((t) => t.id === themeId) || APP_THEMES[0];
+  const root = document.documentElement;
+  root.style.setProperty('--bg', theme.bg);
+  root.style.setProperty('--surface', theme.surface);
+  root.style.setProperty('--surface-2', theme.surface2);
+  root.style.setProperty('--border', theme.border);
+  root.style.setProperty('--text', theme.text);
+  root.style.setProperty('--muted', theme.muted);
+  root.style.setProperty('--accent', theme.accent);
+  root.style.setProperty('--accent-hover', theme.accentHover);
+  root.dataset.theme = theme.id;
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme.id);
+  } catch (e) {}
+  document.querySelectorAll('.theme-option-btn').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.themeId === theme.id);
+  });
+}
+
+(function initThemePicker() {
+  const grid = document.getElementById('themeGrid');
+  const btn = document.getElementById('themePickerBtn');
+  const pop = document.getElementById('themePopover');
+  const saved = localStorage.getItem(THEME_STORAGE_KEY) || 'midnight';
+  if (grid) {
+    grid.innerHTML = '';
+    APP_THEMES.forEach((t) => {
+      const opt = document.createElement('button');
+      opt.type = 'button';
+      opt.className = 'theme-option-btn';
+      opt.dataset.themeId = t.id;
+      opt.innerHTML = `<span class="theme-swatch" style="background:linear-gradient(135deg, ${t.bg} 45%, ${t.accent} 55%);"></span><span>${escapeHtml(t.name)}</span>`;
+      opt.addEventListener('click', () => {
+        applyAppTheme(t.id);
+        if (pop) pop.hidden = true;
+      });
+      grid.appendChild(opt);
+    });
+  }
+  applyAppTheme(saved);
+  btn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (pop) pop.hidden = !pop.hidden;
+  });
+  document.addEventListener('click', (e) => {
+    if (pop && !pop.hidden && !pop.contains(e.target) && e.target !== btn && !btn?.contains(e.target)) {
+      pop.hidden = true;
+    }
+  });
+})();
 document.getElementById('confirmCancelBtn')?.addEventListener('click', () => resolveConfirmDialog(false));
 document.getElementById('closeConfirmBtn')?.addEventListener('click', () => resolveConfirmDialog(false));
 document.getElementById('confirmDialog')?.addEventListener('cancel', (e) => {
