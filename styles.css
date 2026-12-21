@@ -2067,6 +2067,7 @@ body.app-fullscreen-fallback .layout {
 .segment-list.view-thumb {
   flex-direction: row;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: stretch;
   gap: 12px 26px;
 }
