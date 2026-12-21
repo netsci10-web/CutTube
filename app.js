@@ -1,4 +1,4 @@
-const APP_VERSION = '1.16.4';
+const APP_VERSION = '1.16.5';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -2217,16 +2217,6 @@ function renderSegmentListOnly() {
       } else {
         playSegment(idx, true);
       }
-    });
-    const moveBtnsHtml = `<div class="touch-move-btns"><button type="button" class="btn-move-seg btn-move-up" title="위로 이동" aria-label="위로 이동"${idx === 0 ? ' disabled' : ''}>▲</button><button type="button" class="btn-move-seg btn-move-down" title="아래로 이동" aria-label="아래로 이동"${idx === lesson.segments.length - 1 ? ' disabled' : ''}>▼</button></div>`;
-    li.insertAdjacentHTML('afterbegin', moveBtnsHtml);
-    li.querySelector('.btn-move-up')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (idx > 0) reorderSegment(idx, idx - 1);
-    });
-    li.querySelector('.btn-move-down')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (idx < lesson.segments.length - 1) reorderSegment(idx, idx + 1);
     });
     listEl.appendChild(li);
   });

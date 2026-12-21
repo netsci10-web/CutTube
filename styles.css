@@ -2958,40 +2958,6 @@ body.app-fullscreen-fallback .layout {
   color: #dbeafe;
 }
 
-.touch-move-btns {
-  display: none;
-  flex-direction: column;
-  gap: 2px;
-  flex-shrink: 0;
-}
-
-.segment-list.playlist-edit-mode .touch-move-btns {
-  display: inline-flex;
-}
-
-.btn-move-seg {
-  width: 20px;
-  height: 16px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: rgba(30, 41, 59, 0.9);
-  color: var(--text);
-  font-size: 9px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.btn-move-seg:hover:not(:disabled) {
-  border-color: #facc15;
-  color: #fde047;
-}
-
-.btn-move-seg:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
-
 @media (max-width: 768px) {
   .topbar {
     flex-wrap: wrap;
@@ -3004,10 +2970,5 @@ body.app-fullscreen-fallback .layout {
   }
   .form-row {
     grid-template-columns: 1fr;
-  }
-  .btn-move-seg {
-    width: 28px;
-    height: 22px;
-    font-size: 11px;
   }
 }
