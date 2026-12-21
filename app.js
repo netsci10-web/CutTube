@@ -1,4 +1,4 @@
-const APP_VERSION = '1.18.16';
+const APP_VERSION = '1.18.17';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -301,7 +301,7 @@ function updatePlaylistViewUI() {
   }
 }
 const FILE_SCHEMA_VERSION = 2;
-const GITHUB_VERSION_URL = 'https://raw.githubusercontent.com/netsci10-web/TubeCutCut/main/version.json';
+const GITHUB_VERSION_URL = 'https://raw.githubusercontent.com/netsci10-web/CutTube/main/version.json';
 const STORAGE_KEY = 'tube_curator_files_v2';
 const SESSION_ID = `main-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 const syncChannel = new BroadcastChannel('tube-curator-sync');

@@ -1,5 +1,5 @@
 {
-  "version": "1.18.16",
+  "version": "1.18.17",
   "schemaVersion": 2,
-  "notes": "메인 제어판 10초 이동 버튼에서 텍스트를 제거하고 이중 화살표(« / ») 아이콘만 표시"
+  "notes": "GitHub 저장소 이름 변경(TubeCutCut → CutTube)에 맞춰 업데이트 주소, OG 메타태그, 문서 링크 갱신"
 }

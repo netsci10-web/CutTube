@@ -4,8 +4,8 @@
 
 여러 유튜브 영상의 핵심 구간과 이미지·전환 효과를 엮어 수업용 재생목록과 학습 노트로 구성할 수 있는 **교육용 웹 교재 플레이어**입니다.
 
-- **웹에서 바로 실행 (GitHub Pages)**: https://netsci10-web.github.io/TubeCutCut/
-- **Windows 실행 파일 다운로드 (Releases)**: https://github.com/netsci10-web/TubeCutCut/releases/tag/v1.12.5
+- **웹에서 바로 실행 (GitHub Pages)**: https://netsci10-web.github.io/CutTube/
+- **Windows 실행 파일 다운로드 (Releases)**: https://github.com/netsci10-web/CutTube/releases/tag/v1.12.5
 
 ---
 
@@ -42,16 +42,16 @@
 ## 실행 방법
 
 ### 1) 웹 브라우저에서 바로 실행
-- https://netsci10-web.github.io/TubeCutCut/ 에 접속해 바로 사용할 수 있습니다.
+- https://netsci10-web.github.io/CutTube/ 에 접속해 바로 사용할 수 있습니다.
 
 ### 2) Windows 실행 파일 (`TubeCutCut-v1.12.5.exe`)
-1. [Releases 페이지](https://github.com/netsci10-web/TubeCutCut/releases/tag/v1.12.5)에서 `TubeCutCut-v1.12.5.exe`를 내려받아 실행합니다.
+1. [Releases 페이지](https://github.com/netsci10-web/CutTube/releases/tag/v1.12.5)에서 `TubeCutCut-v1.12.5.exe`를 내려받아 실행합니다.
 2. 로컬 서버(`http://localhost:8765/`)가 시작되며 앱 창 모드로 자동으로 열립니다.
 
 ### 3) 소스 코드로 로컬 실행
 ```bash
-git clone https://github.com/netsci10-web/TubeCutCut.git
-cd TubeCutCut
+git clone https://github.com/netsci10-web/CutTube.git
+cd CutTube
 python server.py
 ```
 실행 후 브라우저에서 `http://localhost:8765/`로 접속합니다.

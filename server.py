@@ -19,7 +19,7 @@ else:
     BUNDLED_DIR = Path(__file__).resolve().parent
 
 USER_WEB_DIR = Path.home() / ".tubecutcut" / "web"
-GITHUB_RAW_BASE = "https://raw.githubusercontent.com/netsci10-web/TubeCutCut/main"
+GITHUB_RAW_BASE = "https://raw.githubusercontent.com/netsci10-web/CutTube/main"
 WEB_ASSET_FILES = ("version.json", "index.html", "styles.css", "app.js", "remote.html", "remote.js")
 
 
