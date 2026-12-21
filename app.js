@@ -1,4 +1,4 @@
-const APP_VERSION = '1.18.3';
+const APP_VERSION = '1.18.4';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -28,12 +28,43 @@ function showConfirmDialog(message) {
   const dlg = document.getElementById('confirmDialog');
   const msgEl = document.getElementById('confirmDialogMessage');
   const okBtn = document.getElementById('confirmOkBtn');
+  const cancelBtn = document.getElementById('confirmCancelBtn');
+  const titleEl = dlg?.querySelector('.modal-header h3');
   if (!dlg || !msgEl || !okBtn) {
     return Promise.resolve(window.confirm(message));
   }
   confirmStep = 1;
+  if (titleEl) titleEl.textContent = '삭제 확인';
   msgEl.textContent = message;
+  if (cancelBtn) cancelBtn.hidden = false;
   okBtn.textContent = '삭제';
+  okBtn.className = 'btn btn-danger';
+  if (confirmResolver) {
+    confirmResolver(false);
+    confirmResolver = null;
+  }
+  return new Promise((resolve) => {
+    confirmResolver = resolve;
+    dlg.showModal();
+  });
+}
+
+function showNoticeDialog(message, title = '안내') {
+  const dlg = document.getElementById('confirmDialog');
+  const msgEl = document.getElementById('confirmDialogMessage');
+  const okBtn = document.getElementById('confirmOkBtn');
+  const cancelBtn = document.getElementById('confirmCancelBtn');
+  const titleEl = dlg?.querySelector('.modal-header h3');
+  if (!dlg || !msgEl || !okBtn) {
+    window.alert(message);
+    return Promise.resolve();
+  }
+  confirmStep = 1;
+  if (titleEl) titleEl.textContent = title;
+  msgEl.textContent = message;
+  if (cancelBtn) cancelBtn.hidden = true;
+  okBtn.textContent = '확인';
+  okBtn.className = 'btn btn-primary';
   if (confirmResolver) {
     confirmResolver(false);
     confirmResolver = null;
@@ -52,8 +83,15 @@ function resolveConfirmDialog(result) {
   const dlg = document.getElementById('confirmDialog');
   if (dlg && dlg.open) dlg.close();
   confirmStep = 1;
+  const titleEl = dlg?.querySelector('.modal-header h3');
+  const cancelBtn = document.getElementById('confirmCancelBtn');
   const okBtn = document.getElementById('confirmOkBtn');
-  if (okBtn) okBtn.textContent = '삭제';
+  if (titleEl) titleEl.textContent = '삭제 확인';
+  if (cancelBtn) cancelBtn.hidden = false;
+  if (okBtn) {
+    okBtn.textContent = '삭제';
+    okBtn.className = 'btn btn-danger';
+  }
   if (confirmResolver) {
     const r = confirmResolver;
     confirmResolver = null;
@@ -1741,7 +1779,10 @@ function renderFileList() {
         e.stopPropagation();
         const hasFiles = fileStore.files.some((f) => (f.group || fileStore.groups[0]) === groupName);
         if (hasFiles) {
-          showPlayerToast(`"${groupName}" 탭에 항목이 있어 삭제할 수 없습니다. 먼저 항목을 이동하거나 삭제해 주세요.`, 3500);
+          await showNoticeDialog(
+            `"${groupName}" 탭 안에 내용이 있어 삭제할 수 없습니다.\n삭제하려면 먼저 탭 안의 항목을 모두 비워 주세요.`,
+            '탭 삭제 불가'
+          );
           return;
         }
         if (!(await showConfirmDialog(`"${groupName}" 그룹을 삭제할까요?`))) return;
@@ -2456,11 +2497,11 @@ function openTabContextMenu(groupName, x, y) {
   contextMenuGroupName = groupName;
   const hasFiles = fileStore.files.some((f) => (f.group || fileStore.groups[0]) === groupName);
   if (ctxDeleteTabBtn) {
-    ctxDeleteTabBtn.disabled = fileStore.groups.length <= 1 || hasFiles;
-    ctxDeleteTabBtn.title = hasFiles
-      ? '내용이 있는 탭은 삭제할 수 없습니다.'
-      : fileStore.groups.length <= 1
-        ? '마지막 탭은 삭제할 수 없습니다.'
+    ctxDeleteTabBtn.disabled = fileStore.groups.length <= 1;
+    ctxDeleteTabBtn.title = fileStore.groups.length <= 1
+      ? '마지막 탭은 삭제할 수 없습니다.'
+      : hasFiles
+        ? '내용이 있는 탭입니다 (클릭 시 안내)'
         : '이 탭 삭제';
   }
   tabContextMenu.hidden = false;
@@ -2484,7 +2525,10 @@ ctxDeleteTabBtn?.addEventListener('click', async () => {
   if (!target || fileStore.groups.length <= 1) return;
   const hasFiles = fileStore.files.some((f) => (f.group || fileStore.groups[0]) === target);
   if (hasFiles) {
-    showPlayerToast(`"${target}" 탭에 항목이 있어 삭제할 수 없습니다. 먼저 항목을 이동하거나 삭제해 주세요.`, 3500);
+    await showNoticeDialog(
+      `"${target}" 탭 안에 내용이 있어 삭제할 수 없습니다.\n삭제하려면 먼저 탭 안의 항목을 모두 비워 주세요.`,
+      '탭 삭제 불가'
+    );
     return;
   }
   if (!(await showConfirmDialog(`"${target}" 탭을 삭제할까요?`))) return;
