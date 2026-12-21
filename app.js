@@ -1,4 +1,4 @@
-const APP_VERSION = '1.14.1';
+const APP_VERSION = '1.14.3';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -97,12 +97,12 @@ let transitionAdvanceTimer = null;
 let editingTransitionIndex = null;
 const PLAYLIST_VIEW_KEY = 'tube_curator_playlist_view';
 const _savedPlaylistView = localStorage.getItem(PLAYLIST_VIEW_KEY);
-let playlistViewMode = ['thumb', 'card', 'list', 'compact'].includes(_savedPlaylistView)
+let playlistViewMode = ['list', 'compact', 'card', 'thumb'].includes(_savedPlaylistView)
   ? _savedPlaylistView
-  : 'thumb';
+  : 'list';
 const UP_NEXT_KEY = 'tube_curator_up_next';
 const UP_NEXT_LEAD_SECONDS = 5;
-let upNextEnabled = localStorage.getItem(UP_NEXT_KEY) !== 'false';
+let upNextEnabled = localStorage.getItem(UP_NEXT_KEY) === 'true';
 const YT_ERROR_LABELS = {
   2: '잘못된 영상 ID',
   5: 'HTML5 재생 오류',
@@ -236,16 +236,16 @@ function updatePlaylistViewUI() {
   if (btn) {
     if (playlistViewMode === 'card') {
       btn.innerHTML = VIEW_CARD_ICON_SVG;
-      btn.title = '보기 전환: 카드 뷰 (클릭하여 리스트형)';
+      btn.title = '보기 전환: 카드 뷰 (클릭하여 썸네일형)';
     } else if (playlistViewMode === 'list') {
       btn.innerHTML = VIEW_LIST_ICON_SVG;
       btn.title = '보기 전환: 리스트형 (클릭하여 컴팩트 모드)';
     } else if (playlistViewMode === 'compact') {
       btn.innerHTML = VIEW_COMPACT_ICON_SVG;
-      btn.title = '보기 전환: 컴팩트 모드 (클릭하여 썸네일형)';
+      btn.title = '보기 전환: 컴팩트 모드 (클릭하여 카드 뷰)';
     } else {
       btn.innerHTML = VIEW_THUMB_ICON_SVG;
-      btn.title = '보기 전환: 썸네일형 (클릭하여 카드 뷰)';
+      btn.title = '보기 전환: 썸네일형 (클릭하여 리스트형)';
     }
     btn.setAttribute('aria-label', btn.title);
   }
@@ -3710,13 +3710,13 @@ document.getElementById('imageForm')?.addEventListener('submit', (e) => {
 });
 
 document.getElementById('togglePlaylistViewBtn')?.addEventListener('click', () => {
-  playlistViewMode = playlistViewMode === 'thumb'
-    ? 'card'
-    : playlistViewMode === 'card'
-      ? 'list'
-      : playlistViewMode === 'list'
-        ? 'compact'
-        : 'thumb';
+  playlistViewMode = playlistViewMode === 'list'
+    ? 'compact'
+    : playlistViewMode === 'compact'
+      ? 'card'
+      : playlistViewMode === 'card'
+        ? 'thumb'
+        : 'list';
   try {
     localStorage.setItem(PLAYLIST_VIEW_KEY, playlistViewMode);
   } catch (e) {}
