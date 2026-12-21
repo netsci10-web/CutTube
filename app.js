@@ -1,4 +1,4 @@
-const APP_VERSION = '1.18.12';
+const APP_VERSION = '1.18.13';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -111,6 +111,18 @@ const TRANSITION_LABELS = {
   'slide-down': '슬라이드 아래로',
   'wipe-left': '와이프',
   iris: '아이리스'
+};
+const TRANSITION_ICONS = {
+  fade: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><rect x="3" y="5" width="11" height="14" rx="2" opacity="0.45"/><rect x="10" y="5" width="11" height="14" rx="2"/></svg>',
+  flash: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4L12 2z"/></svg>',
+  'slide-left': '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><rect x="11" y="4" width="10" height="16" rx="2" opacity="0.35"/><path d="M14 12l-5-4v2.5H3v3h6V16l5-4z" transform="rotate(180 8.5 12)"/></svg>',
+  'slide-right': '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><rect x="3" y="4" width="10" height="16" rx="2" opacity="0.35"/><path d="M21 12l-5-4v2.5h-6v3h6V16l5-4z"/></svg>',
+  zoom: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>',
+  'cross-dissolve': '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><rect x="2" y="5" width="12" height="14" rx="2" opacity="0.55"/><rect x="10" y="5" width="12" height="14" rx="2" opacity="0.75"/></svg>',
+  'slide-up': '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><rect x="4" y="3" width="16" height="9" rx="2" opacity="0.35"/><path d="M12 10l-4.5 5H10v6h4v-6h2.5L12 10z"/></svg>',
+  'slide-down': '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><rect x="4" y="12" width="16" height="9" rx="2" opacity="0.35"/><path d="M12 14l4.5-5H14V3h-4v6H7.5L12 14z"/></svg>',
+  'wipe-left': '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><rect x="3" y="5" width="8" height="14" rx="1.5" opacity="0.35"/><rect x="13" y="5" width="8" height="14" rx="1.5"/><line x1="12" y1="3" x2="12" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  iris: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2" opacity="0.45"/><circle cx="12" cy="12" r="4.5" fill="currentColor" fill-opacity="0.35"/></svg>'
 };
 const SLOT_FX_CLASSES = [
   'is-incoming',
@@ -2241,11 +2253,14 @@ function renderSegmentListOnly() {
             : item.type === 'transition' && playlistViewMode === 'thumb'
               ? `${TRANSITION_LABELS[item.effect] || item.title || '전환'} ${getItemDuration(item)}초`
               : item.title;
+      const transitionIconHtml = item.type === 'transition'
+        ? `<span class="transition-title-icon" aria-hidden="true">${TRANSITION_ICONS[item.effect] || TRANSITION_ICONS.fade}</span>`
+        : '';
       li.innerHTML = `
         <span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span>
         <label class="break-auto-check" title="연속 재생 포함"><input type="checkbox" class="seg-auto-checkbox" ${item.autoPlay !== false ? 'checked' : ''} /></label>
         <div class="segment-info">
-          <div class="segment-title" title="${escapeHtml(item.title)}">${escapeHtml(displayTitle)}</div>
+          <div class="segment-title${item.type === 'transition' ? ' has-transition-icon' : ''}" title="${escapeHtml(item.title)}">${transitionIconHtml}<span>${escapeHtml(displayTitle)}</span></div>
           <div class="segment-meta"><span>${desc}</span></div>
         </div>
         <div class="file-actions">

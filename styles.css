@@ -1254,6 +1254,21 @@ body.app-fullscreen-fallback .layout {
   text-align: center;
 }
 
+.segment-title.has-transition-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.transition-title-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #e9d5ff;
+  flex-shrink: 0;
+}
+
 .segment-list.view-list .segment-item.is-pause .segment-meta,
 .segment-list.view-list .segment-item.is-timer .segment-meta,
 .segment-list.view-list .segment-item.is-transition .segment-meta {
