@@ -1,4 +1,4 @@
-const APP_VERSION = '1.15.1';
+const APP_VERSION = '1.15.2';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -481,6 +481,8 @@ let lessonSyncSeq = 1;
 let lastBroadcastLessonSeq = -1;
 let lastSegmentLoadAt = 0;
 let autoplayCheckTimer = null;
+let pendingSeekTarget = null;
+let pendingSeekUntil = 0;
 
 function saveLesson() {
   lessonSyncSeq += 1;
@@ -1055,6 +1057,15 @@ function startMonitor() {
     const ytDuration = typeof player.getDuration === 'function' ? Number(player.getDuration()) || 0 : 0;
     const segEnd = Number(seg.end);
     const effectiveEnd = ytDuration > 0 && Number.isFinite(segEnd) && segEnd > ytDuration ? ytDuration : segEnd;
+    if (pendingSeekTarget !== null) {
+      if (Math.abs(now - pendingSeekTarget) <= 1.2 || Date.now() >= pendingSeekUntil) {
+        pendingSeekTarget = null;
+        pendingSeekUntil = 0;
+      } else {
+        updateProgressDisplay(Math.max(0, pendingSeekTarget - (Number(seg.start) || 0)));
+        return;
+      }
+    }
     const elapsed = Math.max(0, now - (Number(seg.start) || 0));
     updateProgressDisplay(elapsed);
 
@@ -1468,6 +1479,8 @@ function playSegmentAt(index, targetTime, autoplay = true) {
   }
 
   const clampedTime = Math.min(Math.max(seg.start, targetTime), Math.max(seg.start, seg.end - 1));
+  pendingSeekTarget = clampedTime;
+  pendingSeekUntil = Date.now() + 2000;
   captionsEnabled = seg.useCaptions !== false;
   updateCaptionsButtonUI();
   syncPlaybackSettingsFromSegment(seg);
