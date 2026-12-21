@@ -1,4 +1,4 @@
-const APP_VERSION = '1.18.14';
+const APP_VERSION = '1.18.15';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -2692,8 +2692,8 @@ function seekCurrentSegmentBy(deltaSec) {
   broadcastState();
 }
 
-document.getElementById('back1Btn')?.addEventListener('click', () => seekCurrentSegmentBy(-1));
-document.getElementById('fwd1Btn')?.addEventListener('click', () => seekCurrentSegmentBy(1));
+document.getElementById('back1Btn')?.addEventListener('click', () => seekCurrentSegmentBy(-10));
+document.getElementById('fwd1Btn')?.addEventListener('click', () => seekCurrentSegmentBy(10));
 document.getElementById('replaySegBtn').addEventListener('click', () => {
   playSegment(currentIndex, true);
 });
