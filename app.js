@@ -1,4 +1,4 @@
-const APP_VERSION = '1.17.4';
+const APP_VERSION = '1.18.0';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -556,6 +556,7 @@ function selectFile(fileId, switchTabToPlaylist = false) {
 function activateTab(tabName) {
   document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabName));
   document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabName}`));
+  if (typeof renderPlaylistTabsBar === 'function') renderPlaylistTabsBar();
 }
 
 function formatTime(sec) {
@@ -1616,6 +1617,40 @@ function moveFileToGroup(fileId, targetGroup, targetFileId = null) {
 }
 
 const EDIT_ICON_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
+const OPEN_PLAYLIST_ICON_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M10 17l5-5-5-5v3H4v4h6v3zm10-12h-2v14h2V5z"/></svg>';
+let activeGroupTab = null;
+
+function renderPlaylistTabsBar() {
+  const tabsList = document.getElementById('playlistTabsList');
+  if (!tabsList) return;
+  if (!Array.isArray(fileStore.groups) || fileStore.groups.length === 0) {
+    fileStore.groups = ['기본 그룹'];
+  }
+  if (!activeGroupTab || !fileStore.groups.includes(activeGroupTab)) {
+    const curFile = getActiveFile();
+    activeGroupTab = curFile && fileStore.groups.includes(curFile.group) ? curFile.group : fileStore.groups[0];
+  }
+  const inFilesView = document.getElementById('tab-files')?.classList.contains('active');
+  tabsList.innerHTML = '';
+  fileStore.groups.forEach((groupName) => {
+    const count = fileStore.files.filter((f) => (f.group || fileStore.groups[0]) === groupName).length;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `playlist-tab-btn${inFilesView && activeGroupTab === groupName ? ' active' : ''}`;
+    btn.textContent = `${groupName} (${count})`;
+    btn.title = `${groupName} 탭 (더블클릭: 이름 변경)`;
+    btn.addEventListener('click', () => {
+      activeGroupTab = groupName;
+      activateTab('files');
+      renderFileList();
+    });
+    btn.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      renameGroup(groupName);
+    });
+    tabsList.appendChild(btn);
+  });
+}
 
 function renderFileList() {
   const fileCountEl = document.getElementById('fileCount');
@@ -1643,7 +1678,13 @@ function renderFileList() {
     }
   });
 
-  fileStore.groups.forEach((groupName) => {
+  renderPlaylistTabsBar();
+
+  const visibleGroups = activeGroupTab && fileStore.groups.includes(activeGroupTab)
+    ? [activeGroupTab]
+    : fileStore.groups;
+
+  visibleGroups.forEach((groupName) => {
     const groupFiles = fileStore.files.filter((f) => (f.group || '미분류') === groupName);
     const groupBox = document.createElement('div');
     groupBox.className = 'file-group-box';
@@ -1763,6 +1804,7 @@ function renderFileList() {
             </div>
           </div>
           <div class="file-actions">
+            <button class="btn-item-edit btn-open-playlist" title="재생목록 열기" aria-label="재생목록 열기">${OPEN_PLAYLIST_ICON_SVG}</button>
             <button class="btn-item-edit btn-edit-file" title="파일 정보 편집" aria-label="파일 정보 편집">${EDIT_ICON_SVG}</button>
             <button class="btn-delete btn-del-file" title="파일 삭제" aria-label="파일 삭제">✕</button>
           </div>
@@ -1783,23 +1825,12 @@ function renderFileList() {
           document.querySelectorAll('.file-group-box.drag-over').forEach((el) => el.classList.remove('drag-over'));
         });
 
-        li.querySelectorAll('.segment-auto-check, .break-auto-check, .compact-auto-check').forEach((lbl) => {
-      lbl.addEventListener('click', (e) => {
-        e.stopPropagation();
-      });
-    });
-    li.querySelectorAll('.seg-auto-checkbox').forEach((cb) => {
-      cb.addEventListener('change', (e) => {
-        e.stopPropagation();
-        item.autoPlay = Boolean(e.target.checked);
-        saveLesson();
-        renderSegmentListOnly();
-        renderSegmentedTrack();
-        updateProgressDisplay(latestElapsed);
-        broadcastState();
-      });
-    });
     li.addEventListener('click', (e) => {
+          if (e.target.closest('.btn-open-playlist')) {
+            e.stopPropagation();
+            selectFile(file.id, true);
+            return;
+          }
           if (e.target.closest('.btn-edit-file')) {
             e.stopPropagation();
             openEditFileModal(file.id);
@@ -1815,7 +1846,7 @@ function renderFileList() {
           }
         });
         li.addEventListener('dblclick', (e) => {
-          if (e.target.closest('.btn-edit-file') || e.target.closest('.btn-del-file')) return;
+          if (e.target.closest('.btn-open-playlist') || e.target.closest('.btn-edit-file') || e.target.closest('.btn-del-file')) return;
           if (!fileEditMode) {
             selectFile(file.id, true);
           }
@@ -2378,6 +2409,25 @@ function goHomeScreen() {
   if (fileContainer) fileContainer.scrollTop = 0;
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+document.getElementById('backToPlaylistTabsBtn')?.addEventListener('click', () => {
+  activateTab('files');
+  renderPlaylistTabsBar();
+});
+
+document.getElementById('addPlaylistTabBtn')?.addEventListener('click', () => {
+  const nextNum = fileStore.groups.length + 1;
+  const name = prompt('새 플레이 리스트 탭 이름을 입력하세요:', `플레이 리스트 ${nextNum}`);
+  if (!name || !name.trim()) return;
+  const trimmed = name.trim();
+  if (!fileStore.groups.includes(trimmed)) {
+    fileStore.groups.push(trimmed);
+  }
+  activeGroupTab = trimmed;
+  saveLesson();
+  activateTab('files');
+  renderFileList();
+});
 
 const brandHomeBtn = document.getElementById('brandHomeBtn');
 brandHomeBtn?.addEventListener('click', goHomeScreen);
