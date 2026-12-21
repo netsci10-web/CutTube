@@ -1,4 +1,4 @@
-const APP_VERSION = '1.18.2';
+const APP_VERSION = '1.18.3';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -2319,7 +2319,8 @@ function renderUI() {
   document.getElementById('lessonBadge').textContent = lesson.badge;
   document.getElementById('lessonTitle').textContent = lesson.title;
   const mediaCount = countMediaSegments(lesson.segments);
-  document.getElementById('segCount').textContent = mediaCount;
+  const segCountEl = document.getElementById('segCount');
+  if (segCountEl) segCountEl.textContent = mediaCount;
   const plBadge = document.getElementById('playlistFileBadge');
   const plTitle = document.getElementById('playlistFileTitle');
   const plCount = document.getElementById('playlistFileCount');
