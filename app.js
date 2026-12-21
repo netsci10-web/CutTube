@@ -1,4 +1,4 @@
-const APP_VERSION = '1.18.9';
+const APP_VERSION = '1.18.10';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -441,6 +441,9 @@ function createEmptyLesson(title = '새 강의', badge = '일반', group = '기�
   }, title, group, 0);
 }
 
+const EARTH_LANDFORMS_SEED_KEY = 'tube_curator_seeded_landforms_v1';
+const EARTH_LANDFORMS_FILE_ID = 'builtin-earth-landforms-v1';
+
 let fileStore = loadFileStore();
 let lesson = getActiveFile();
 let currentIndex = lesson && Array.isArray(lesson.segments) && lesson.segments.length > 0
@@ -482,9 +485,6 @@ const QUALITY_OPTIONS = [
   { key: 'medium', label: '360p' }
 ];
 let qualityIndex = 0;
-
-const EARTH_LANDFORMS_SEED_KEY = 'tube_curator_seeded_landforms_v1';
-const EARTH_LANDFORMS_FILE_ID = 'builtin-earth-landforms-v1';
 
 function createEarthLandformsLesson() {
   return normalizeLessonFile({
