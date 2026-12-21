@@ -3078,3 +3078,54 @@ body.app-fullscreen-fallback .layout {
   flex-shrink: 0;
   border: 1px solid rgba(255, 255, 255, 0.25);
 }
+
+.note-color-palette-bar {
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  margin-bottom: 6px;
+}
+
+.note-palette-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.note-palette-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.note-palette-actions .btn-sm {
+  padding: 2px 7px;
+  font-size: 0.72rem;
+}
+
+.note-palette-swatches {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.note-swatch-btn {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  min-width: 18px;
+  padding: 0;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.1s ease;
+}
+
+.note-swatch-btn:hover {
+  transform: scale(1.12);
+  border-color: #facc15;
+}

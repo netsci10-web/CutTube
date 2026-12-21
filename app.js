@@ -1,4 +1,4 @@
-const APP_VERSION = '1.17.1';
+const APP_VERSION = '1.17.2';
 
 function isMediaSegment(item) {
   return Boolean(item && item.type !== 'pause' && item.type !== 'timer' && item.type !== 'transition');
@@ -2618,20 +2618,102 @@ function applyNoteColorCommand(cmd, color) {
   saveCurrentNoteSelection();
 }
 
+const NOTE_SAMPLE_COLORS = [
+  '#c00000', '#ff0000', '#ffc000', '#ffff00', '#92d050',
+  '#00b050', '#00b0f0', '#0070c0', '#002060', '#7030a0',
+  '#ffffff', '#e5e7eb', '#9ca3af', '#374151', '#000000'
+];
+let activeNoteColorMode = 'foreColor';
+
+const noteColorPaletteBar = document.getElementById('noteColorPaletteBar');
+const notePaletteTitle = document.getElementById('notePaletteTitle');
+const notePaletteSwatches = document.getElementById('notePaletteSwatches');
+const notePaletteClearBtn = document.getElementById('notePaletteClearBtn');
+const notePaletteCustomBtn = document.getElementById('notePaletteCustomBtn');
+const noteTextColorBtn = document.getElementById('noteTextColorBtn');
+const noteBgColorBtn = document.getElementById('noteBgColorBtn');
 const noteTextColorInput = document.getElementById('noteTextColorInput');
 const noteTextColorBar = document.getElementById('noteTextColorBar');
-noteTextColorInput?.addEventListener('pointerdown', saveCurrentNoteSelection);
-noteTextColorInput?.addEventListener('focus', saveCurrentNoteSelection);
+const noteBgColorInput = document.getElementById('noteBgColorInput');
+const noteBgColorBar = document.getElementById('noteBgColorBar');
+
+function openNoteColorPalette(mode) {
+  saveCurrentNoteSelection();
+  if (!noteColorPaletteBar) return;
+  const sameOpen = !noteColorPaletteBar.hidden && activeNoteColorMode === mode;
+  if (sameOpen) {
+    noteColorPaletteBar.hidden = true;
+    return;
+  }
+  activeNoteColorMode = mode;
+  if (notePaletteTitle) notePaletteTitle.textContent = mode === 'hiliteColor' ? '글자 배경색 (형광펜)' : '글자 색';
+  if (notePaletteClearBtn) notePaletteClearBtn.hidden = mode !== 'hiliteColor';
+  noteColorPaletteBar.hidden = false;
+}
+
+if (notePaletteSwatches) {
+  notePaletteSwatches.innerHTML = '';
+  NOTE_SAMPLE_COLORS.forEach((hex) => {
+    const sw = document.createElement('button');
+    sw.type = 'button';
+    sw.className = 'note-swatch-btn';
+    sw.style.background = hex;
+    sw.title = hex;
+    sw.setAttribute('aria-label', `색상 ${hex}`);
+    sw.addEventListener('mousedown', (e) => e.preventDefault());
+    sw.addEventListener('click', () => {
+      if (activeNoteColorMode === 'hiliteColor') {
+        if (noteBgColorBar) noteBgColorBar.style.background = hex;
+        if (noteBgColorInput) noteBgColorInput.value = hex;
+        applyNoteColorCommand('hiliteColor', hex);
+      } else {
+        if (noteTextColorBar) noteTextColorBar.style.background = hex;
+        if (noteTextColorInput) noteTextColorInput.value = hex;
+        applyNoteColorCommand('foreColor', hex);
+      }
+      if (noteColorPaletteBar) noteColorPaletteBar.hidden = true;
+    });
+    notePaletteSwatches.appendChild(sw);
+  });
+}
+
+noteTextColorBtn?.addEventListener('mousedown', (e) => {
+  e.preventDefault();
+  saveCurrentNoteSelection();
+});
+noteTextColorBtn?.addEventListener('click', () => openNoteColorPalette('foreColor'));
+
+noteBgColorBtn?.addEventListener('mousedown', (e) => {
+  e.preventDefault();
+  saveCurrentNoteSelection();
+});
+noteBgColorBtn?.addEventListener('click', () => openNoteColorPalette('hiliteColor'));
+
+notePaletteClearBtn?.addEventListener('mousedown', (e) => e.preventDefault());
+notePaletteClearBtn?.addEventListener('click', () => {
+  applyNoteColorCommand('hiliteColor', 'transparent');
+  if (noteBgColorBar) noteBgColorBar.style.background = 'transparent';
+  if (noteColorPaletteBar) noteColorPaletteBar.hidden = true;
+});
+
+notePaletteCustomBtn?.addEventListener('mousedown', (e) => {
+  e.preventDefault();
+  saveCurrentNoteSelection();
+});
+notePaletteCustomBtn?.addEventListener('click', () => {
+  if (activeNoteColorMode === 'hiliteColor') {
+    noteBgColorInput?.click();
+  } else {
+    noteTextColorInput?.click();
+  }
+});
+
 noteTextColorInput?.addEventListener('input', (e) => {
   const color = e.target.value;
   if (noteTextColorBar) noteTextColorBar.style.background = color;
   applyNoteColorCommand('foreColor', color);
 });
 
-const noteBgColorInput = document.getElementById('noteBgColorInput');
-const noteBgColorBar = document.getElementById('noteBgColorBar');
-noteBgColorInput?.addEventListener('pointerdown', saveCurrentNoteSelection);
-noteBgColorInput?.addEventListener('focus', saveCurrentNoteSelection);
 noteBgColorInput?.addEventListener('input', (e) => {
   const color = e.target.value;
   if (noteBgColorBar) noteBgColorBar.style.background = color;

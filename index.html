@@ -33,7 +33,7 @@
       <div>
         <div class="brand-title-row">
           <h1>컷튜브</h1>
-          <span class="version-badge" id="appVersionBadge">v1.17.1</span>
+          <span class="version-badge" id="appVersionBadge">v1.17.2</span>
         </div>
         <p class="subtitle">클릭 한 번으로 완성하는 수업</p>
       </div>
@@ -258,16 +258,16 @@
               <button type="button" class="rich-btn" data-cmd="italic" title="기울임" aria-label="기울임"><em>I</em></button>
               <button type="button" class="rich-btn" data-cmd="underline" title="밑줄" aria-label="밑줄"><u>U</u></button>
               <button type="button" class="rich-btn" data-cmd="strikeThrough" title="취소선" aria-label="취소선"><s>S</s></button>
-              <label class="rich-btn rich-color-btn" title="글자 색 지정" aria-label="글자 색 지정">
+              <button type="button" id="noteTextColorBtn" class="rich-btn rich-color-btn" title="글자 색 지정" aria-label="글자 색 지정">
                 <span class="rich-color-glyph">A</span>
-                <span class="rich-color-bar" id="noteTextColorBar" style="background:#facc15;"></span>
-                <input type="color" id="noteTextColorInput" value="#facc15" />
-              </label>
-              <label class="rich-btn rich-color-btn" title="글자 배경색(형광펜) 지정" aria-label="글자 배경색 지정">
+                <span class="rich-color-bar" id="noteTextColorBar" style="background:#ffff00;"></span>
+              </button>
+              <button type="button" id="noteBgColorBtn" class="rich-btn rich-color-btn" title="글자 배경색(형광펜) 지정" aria-label="글자 배경색 지정">
                 <span class="rich-color-glyph rich-bg-glyph">A</span>
                 <span class="rich-color-bar" id="noteBgColorBar" style="background:#854d0e;"></span>
-                <input type="color" id="noteBgColorInput" value="#854d0e" />
-              </label>
+              </button>
+              <input type="color" id="noteTextColorInput" value="#ffff00" hidden />
+              <input type="color" id="noteBgColorInput" value="#854d0e" hidden />
               <span class="rich-sep"></span>
               <button type="button" class="rich-btn" data-cmd="formatBlock" data-val="H3" title="제목" aria-label="제목">H</button>
               <button type="button" class="rich-btn" data-cmd="formatBlock" data-val="P" title="본문 문단" aria-label="본문 문단">P</button>
@@ -283,6 +283,16 @@
               <button type="button" class="rich-btn" data-cmd="clearFormat" title="서식 초기화" aria-label="서식 초기화">
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M3.27 5L2 6.27l6.97 6.97L6.5 19h3l1.57-3.66L16.73 21 18 19.73 3.55 5.27 3.27 5zM6 5v.18L8.82 8h2.4l-.72 1.68 2.1 2.1L14.21 8H20V5H6z"/></svg>
               </button>
+            </div>
+            <div id="noteColorPaletteBar" class="note-color-palette-bar" hidden>
+              <div class="note-palette-header">
+                <span id="notePaletteTitle">글자 색</span>
+                <div class="note-palette-actions">
+                  <button type="button" id="notePaletteClearBtn" class="btn btn-secondary btn-sm">색 없음</button>
+                  <button type="button" id="notePaletteCustomBtn" class="btn btn-secondary btn-sm">다른 색…</button>
+                </div>
+              </div>
+              <div id="notePaletteSwatches" class="note-palette-swatches"></div>
             </div>
             <div id="emojiPickerBar" class="emoji-picker-bar" hidden>
               <button type="button" class="emoji-pick-btn">📌</button>
@@ -716,7 +726,7 @@
       <div class="settings-card">
         <div class="settings-row">
           <span>현재 앱 버전</span>
-          <strong id="settingsCurrentVersion">v1.17.1</strong>
+          <strong id="settingsCurrentVersion">v1.17.2</strong>
         </div>
         <div class="settings-row">
           <span>파일 호환 스키마</span>
