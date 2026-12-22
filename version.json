@@ -1,5 +1,5 @@
 {
-  "version": "1.18.18",
+  "version": "1.18.19",
   "schemaVersion": 2,
-  "notes": "모든 파일 내보내기 파일명을 현재 탭 이름으로 저장 (예: 우주-all-files.json)"
+  "notes": "콘솔 없이 실행(exe·바로가기)할 때 localhost 빈 응답(ERR_EMPTY_RESPONSE)으로 화면이 안 뜨던 문제 수정"
 }

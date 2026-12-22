@@ -1,11 +1,11 @@
-# 컷튜브 (CutTube) `v1.18.17`
+# 컷튜브 (CutTube) `v1.18.19`
 
 > 클릭 한 번으로 완성하는 수업
 
 여러 유튜브 영상의 핵심 구간과 이미지·전환 효과를 엮어 수업용 재생목록과 학습 노트로 구성할 수 있는 **교육용 웹 교재 플레이어**입니다.
 
 - **웹에서 바로 실행 (GitHub Pages)**: https://netsci10-web.github.io/CutTube/
-- **최신 릴리즈 (Releases)**: https://github.com/netsci10-web/CutTube/releases/tag/v1.18.17
+- **최신 릴리즈 (Releases)**: https://github.com/netsci10-web/CutTube/releases/tag/v1.18.19
 
 ---
 
@@ -50,8 +50,8 @@
 ### 1) 웹 브라우저에서 바로 실행
 - https://netsci10-web.github.io/CutTube/ 에 접속해 바로 사용할 수 있습니다.
 
-### 2) Windows 실행 파일 (`CutTube-v1.18.17.exe`)
-1. [Releases 페이지](https://github.com/netsci10-web/CutTube/releases/tag/v1.18.17)에서 `CutTube-v1.18.17.exe`를 내려받아 실행합니다.
+### 2) Windows 실행 파일 (`CutTube-v1.18.19.exe`)
+1. [Releases 페이지](https://github.com/netsci10-web/CutTube/releases/tag/v1.18.19)에서 `CutTube-v1.18.19.exe`를 내려받아 실행합니다.
 2. 콘솔 창 없이 Windows 시스템 트레이에 상주하며 로컬 서버(`http://localhost:8765/`)와 앱 창이 열립니다.
 
 ### 3) 소스 코드로 로컬 실행
@@ -73,4 +73,4 @@ python server.py --app
 | `app.js` | 이중 플레이어 제어, 세컨 화면 동기화, 멀티 탭/노트 관리, 스키마 마이그레이션, 업데이트 확인 |
 | `remote.html` / `remote.js` | 보조 모니터용 세컨 영상 화면(이중 플레이어 전환 및 YouTube 상/하단 바 크롭) |
 | `server.py` | 로컬 정적 웹 서버, Windows 트레이 관리, 썸네일 프레임 추출(`/api/extract-thumb`), 업데이트(`/api/update`) |
-| `version.json` | 현재 앱 버전(`1.18.17`) 및 파일 호환 스키마 버전 메타데이터 |
+| `version.json` | 현재 앱 버전(`1.18.19`) 및 파일 호환 스키마 버전 메타데이터 |
