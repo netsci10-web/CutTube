@@ -13,6 +13,14 @@ import webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+# 콘솔 없이 실행(pythonw, PyInstaller --noconsole, 바로가기 실행 등)하면 sys.stdout/sys.stderr가
+# None이 된다. http.server는 요청마다 sys.stderr에 접근 로그를 쓰는데, 이때 예외가 나서
+# 응답을 한 바이트도 보내지 못한 채 연결이 끊긴다(브라우저: ERR_EMPTY_RESPONSE).
+# 스트림이 없으면 버려지는 스트림으로 대신 채워 둔다.
+for _stream_name in ("stdout", "stderr"):
+    if getattr(sys, _stream_name, None) is None:
+        setattr(sys, _stream_name, open(os.devnull, "w", encoding="utf-8"))
+
 if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
     BUNDLED_DIR = Path(sys._MEIPASS)
 else:
@@ -184,6 +192,13 @@ def fetch_youtube_metadata(video_id: str) -> dict:
 class CuratorHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(get_active_web_dir()), **kwargs)
+
+    def log_message(self, format, *args):
+        # 접근 로그 쓰기가 실패해도 요청 처리는 계속되게 한다.
+        try:
+            super().log_message(format, *args)
+        except Exception:
+            pass
 
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
